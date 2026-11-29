@@ -2,7 +2,8 @@ import { tokenize } from './tokenize'
 import type { Stars } from './types'
 
 export type Guess = { segment: string; token: number }
-export type TokenMark = Guess & { state: 'found' | 'wrong' | 'missed' }
+// `known`: a flag already found in an earlier step of the same scenario, shown but not counted.
+export type TokenMark = Guess & { state: 'found' | 'wrong' | 'missed' | 'known' }
 
 export type TextFlagsScore = {
   found: number[]
@@ -23,16 +24,17 @@ export function textFlagStars(found: number, total: number, wrong: number): Star
 export function scoreTextFlags(args: {
   segments: Record<string, string>
   flags: string[]
+  known?: string[]
   guesses: Guess[]
   maxWrong: number
   giveUp?: boolean
 }): TextFlagsScore {
-  const { segments, flags, guesses, maxWrong, giveUp = false } = args
+  const { segments, flags, known = [], guesses, maxWrong, giveUp = false } = args
   const tokens = Object.fromEntries(
     Object.entries(segments).map(([id, text]) => [id, tokenize(text).filter((t) => t.index !== null)]),
   )
 
-  const flagTokens = flags.map((flag) => {
+  const tokensOf = (flag: string) => {
     const hits: Guess[] = []
     if (!flag) return hits
     for (const [segment, text] of Object.entries(segments)) {
@@ -46,7 +48,9 @@ export function scoreTextFlags(args: {
       }
     }
     return hits
-  })
+  }
+  const flagTokens = flags.map(tokensOf)
+  const knownTokens = known.flatMap(tokensOf)
 
   const same = (a: Guess, b: Guess) => a.segment === b.segment && a.token === b.token
   const found = new Set<number>()
@@ -61,6 +65,8 @@ export function scoreTextFlags(args: {
     seen.push(guess)
     // One tap can find several flags when they share a sentence.
     const hit = flagTokens.flatMap((hits, i) => (hits.some((h) => same(h, guess)) ? [i] : []))
+    // Tapping something already found in an earlier step is neither right nor wrong.
+    if (hit.length === 0 && knownTokens.some((h) => same(h, guess))) continue
     if (hit.length === 0) wrong.push(guess)
     else hit.forEach((i) => found.add(i))
   }
@@ -75,6 +81,9 @@ export function scoreTextFlags(args: {
   for (const i of found) flagTokens[i].forEach((h) => mark(h, 'found'))
   wrong.forEach((g) => mark(g, 'wrong'))
   if (finished) missed.forEach((i) => flagTokens[i].forEach((h) => mark(h, 'missed')))
+  // Last, so a piece that also holds one of this step's flags still has to be found.
+  const open = flagTokens.flat().filter((h) => !marks.some((m) => same(m, h)))
+  knownTokens.filter((h) => !open.some((o) => same(o, h))).forEach((h) => mark(h, 'known'))
 
   return {
     found: [...found],

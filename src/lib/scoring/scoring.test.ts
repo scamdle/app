@@ -129,3 +129,20 @@ describe('verdict stars', () => {
     expect(verdictStars(false)).toBe(0)
   })
 })
+
+describe('flags found in an earlier step', () => {
+  const segments = { 'landing.url': 'https://shoes-sale.shop/pay', 'landing.body': 'Pay by bank transfer only.' }
+  const base = { segments, flags: ['bank transfer only'], known: ['shoes-sale.shop'], maxWrong: 3 }
+
+  it('are marked as known and never count as a wrong tap', () => {
+    const score = scoreTextFlags({ ...base, guesses: [{ segment: 'landing.url', token: 0 }] })
+    expect(score.wrong).toEqual([])
+    expect(score.marks).toContainEqual({ segment: 'landing.url', token: 0, state: 'known' })
+  })
+
+  it('still have to be found when the same piece holds a flag of this step', () => {
+    const score = scoreTextFlags({ ...base, flags: ['shoes-sale.shop/pay'], guesses: [] })
+    expect(score.marks.some((m) => m.state === 'known')).toBe(false)
+  })
+})
+

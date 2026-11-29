@@ -1,5 +1,5 @@
 import type { ScenarioMedium } from './options'
-import { flagInPart, hasCheck } from './segments'
+import { flagPart, hasCheck } from './segments'
 import {
   choiceProblems,
   emailProblems,
@@ -54,7 +54,7 @@ export function scenarioProblems(data: Row): ExerciseProblem[] {
   need('verdictReason', data.verdictReason, 'Explain why it is a scam.')
   flagProblems(data, list)
   // A filled-in review check gets its own step, so it needs a red flag to find.
-  const reviewFlag = rows(data.flags).some((flag) => filled(flag.text) && flagInPart(data, String(flag.text), 'check'))
+  const reviewFlag = rows(data.flags).some((flag) => filled(flag.text) && flagPart(data, String(flag.text)) === 'check')
   if (hasCheck(data) && !reviewFlag) add('check', 'Add a red flag from the reviews, or leave the review check empty.')
 
   need('nextPrompt', data.nextPrompt, 'Add the "what next" question.')

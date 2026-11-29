@@ -6,6 +6,7 @@ import * as migration_20261121_181155_scenario_mode from './20261121_181155_scen
 import * as migration_20261123_144458_show_all_scenarios from './20261123_144458_show_all_scenarios';
 import * as migration_20261123_150103_page_why_real from './20261123_150103_page_why_real';
 import * as migration_20261125_110813_scam_only from './20261125_110813_scam_only';
+import * as migration_20261129_202605_feedback_choices from './20261129_202605_feedback_choices';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261125_110813_scam_only.up,
     down: migration_20261125_110813_scam_only.down,
-    name: '20261125_110813_scam_only'
+    name: '20261125_110813_scam_only',
+  },
+  {
+    up: migration_20261129_202605_feedback_choices.up,
+    down: migration_20261129_202605_feedback_choices.down,
+    name: '20261129_202605_feedback_choices'
   },
 ];
