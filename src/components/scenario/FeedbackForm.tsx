@@ -4,12 +4,12 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import { submitFeedback } from '@/app/(frontend)/scenario/[id]/actions'
 import type { ScenarioAnswers } from '@/lib/exercises/types'
-import { COMMENT_MAX, SCALE, type FeedbackForm as FeedbackFormData } from '@/lib/feedback'
+import { COMMENT_MAX, SCALE, type FeedbackAnswer, type FeedbackForm as FeedbackFormData } from '@/lib/feedback'
 import { deviceId, rememberFeedback, savedAgeGroup } from '@/lib/progress'
 
 import { Button } from '../level/Button'
 
-const OPTION = 'flex min-h-16 cursor-pointer items-center justify-center rounded-xl border-4 px-3 py-2 text-center text-xl font-bold'
+const OPTION = 'flex min-h-16 cursor-pointer items-center rounded-xl border-4 px-4 py-2 text-xl font-bold'
 const PICKED = 'border-navy bg-sun text-ink'
 const IDLE = 'border-mist bg-paper text-ink hover:border-navy'
 
@@ -22,10 +22,8 @@ export function FeedbackForm({ form, day, scenarioId, getAnswers, onDone, onSkip
   onDone: () => void
   onSkip?: () => void
 }) {
-  const scales = form.questions.filter((q) => q.type === 'scale')
-  const commentQuestion = form.questions.find((q) => q.type === 'comment')
-  // Screen 0 is the age group, then one per scale question, then the optional comment.
-  const total = 1 + scales.length + (commentQuestion ? 1 : 0)
+  // Screen 0 is the age group, then one screen per question.
+  const total = 1 + form.questions.length
 
   const [screen, setScreen] = useState(0)
   // Remembered from earlier days on this device. The form only appears after playing, so this never runs on the server.
@@ -33,8 +31,7 @@ export function FeedbackForm({ form, day, scenarioId, getAnswers, onDone, onSkip
     const saved = savedAgeGroup()
     return saved && form.ageGroups.some((g) => g.value === saved) ? saved : null
   })
-  const [values, setValues] = useState<Record<string, number>>({})
-  const [comment, setComment] = useState('')
+  const [values, setValues] = useState<Record<string, FeedbackAnswer>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -44,19 +41,16 @@ export function FeedbackForm({ form, day, scenarioId, getAnswers, onDone, onSkip
     heading.current?.focus()
   }, [screen])
 
-  const question = screen >= 1 && screen <= scales.length ? scales[screen - 1] : null
-  const isComment = commentQuestion && screen === total - 1
-  const answered = screen === 0 ? ageGroup !== null : question ? values[question.key] !== undefined : true
+  const question = screen >= 1 ? form.questions[screen - 1] : null
+  const answered = screen === 0 ? ageGroup !== null : question?.type === 'comment' || values[question!.key] !== undefined
   const isLast = screen === total - 1
+  const set = (key: string, value: FeedbackAnswer) => setValues((v) => ({ ...v, [key]: value }))
 
   const send = async () => {
     if (!ageGroup) return
     setBusy(true)
     try {
-      const result = await submitFeedback(
-        { deviceId: deviceId(), day, scenarioId, ageGroup, answers: values, comment },
-        getAnswers(),
-      )
+      const result = await submitFeedback({ deviceId: deviceId(), day, scenarioId, ageGroup, answers: values }, getAnswers())
       if (result.ok || result.error.startsWith('You already sent')) {
         rememberFeedback(day, ageGroup)
         onDone()
@@ -72,6 +66,24 @@ export function FeedbackForm({ form, day, scenarioId, getAnswers, onDone, onSkip
 
   const next = () => (isLast ? void send() : setScreen((s) => s + 1))
 
+  const title = (text: string) => (
+    <h2 ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-extrabold">
+      {text}
+    </h2>
+  )
+
+  // Big buttons, one per line, for age groups and multiple choice.
+  const choices = (name: string, options: { label: string; value: string }[], picked: string | undefined | null, pick: (value: string) => void) => (
+    <div className="mt-4 grid grid-cols-1 gap-3">
+      {options.map((option) => (
+        <label key={option.value} className={`${OPTION} ${picked === option.value ? PICKED : IDLE}`}>
+          <input type="radio" name={name} value={option.value} checked={picked === option.value} onChange={() => pick(option.value)} className="sr-only" />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  )
+
   return (
     <section className="on-paper rounded-2xl bg-paper p-5 text-ink sm:p-7">
       <p className="text-lg">
@@ -80,47 +92,37 @@ export function FeedbackForm({ form, day, scenarioId, getAnswers, onDone, onSkip
 
       {screen === 0 && (
         <fieldset className="mt-4">
-          <legend>
-            <h2 ref={heading} tabIndex={-1} className="font-display text-3xl font-extrabold">
-              How old are you?
-            </h2>
-          </legend>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {form.ageGroups.map((group) => (
-              <label key={group.value} className={`${OPTION} ${ageGroup === group.value ? PICKED : IDLE}`}>
-                <input
-                  type="radio"
-                  name="age-group"
-                  value={group.value}
-                  checked={ageGroup === group.value}
-                  onChange={() => setAgeGroup(group.value)}
-                  className="sr-only"
-                />
-                {group.label}
-              </label>
-            ))}
-          </div>
+          <legend>{title('How old are you?')}</legend>
+          {choices('age-group', form.ageGroups, ageGroup, setAgeGroup)}
         </fieldset>
       )}
 
-      {question && (
+      {question?.type === 'choice' && (
         <fieldset className="mt-4">
-          <legend>
-            <h2 ref={heading} tabIndex={-1} className="font-display text-3xl font-extrabold">
-              {question.text}
-            </h2>
-          </legend>
+          <legend>{title(question.text)}</legend>
+          {choices(
+            question.key,
+            (question.options ?? []).map((label) => ({ label, value: label })),
+            values[question.key] as string | undefined,
+            (value) => set(question.key, value),
+          )}
+        </fieldset>
+      )}
+
+      {question?.type === 'scale' && (
+        <fieldset className="mt-4">
+          <legend>{title(question.text)}</legend>
           <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-3">
             {SCALE.map((n) => {
               const label = n === 1 ? question.lowLabel : n === 5 ? question.highLabel : null
               return (
-                <label key={n} className={`${OPTION} flex-col ${values[question.key] === n ? PICKED : IDLE}`}>
+                <label key={n} className={`${OPTION} flex-col justify-center text-center ${values[question.key] === n ? PICKED : IDLE}`}>
                   <input
                     type="radio"
                     name={question.key}
                     value={n}
                     checked={values[question.key] === n}
-                    onChange={() => setValues((v) => ({ ...v, [question.key]: n }))}
+                    onChange={() => set(question.key, n)}
                     className="sr-only"
                   />
                   <span className="text-3xl">{n}</span>
@@ -136,18 +138,19 @@ export function FeedbackForm({ form, day, scenarioId, getAnswers, onDone, onSkip
         </fieldset>
       )}
 
-      {isComment && (
+      {question?.type === 'comment' && (
         <div className="mt-4">
-          <h2 ref={heading} tabIndex={-1} className="font-display text-3xl font-extrabold">
-            <label htmlFor={commentId}>{commentQuestion.text}</label>
+          <h2 ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-extrabold">
+            <label htmlFor={commentId}>{question.text}</label>
           </h2>
           <p className="mt-1">This one is optional.</p>
           <textarea
+            key={question.key}
             id={commentId}
-            value={comment}
+            value={(values[question.key] as string | undefined) ?? ''}
             maxLength={COMMENT_MAX}
             rows={5}
-            onChange={(e) => setComment(e.target.value)}
+            onChange={(e) => set(question.key, e.target.value)}
             className="mt-3 w-full rounded-xl border-4 border-mist p-3 text-xl focus:border-navy"
           />
         </div>

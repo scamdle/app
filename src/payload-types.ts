@@ -520,7 +520,7 @@ export interface Feedback {
   percent?: number | null;
   ageGroup: string;
   /**
-   * Question key → answer from 1 to 5.
+   * Question key → answer: 1 to 5 for scales, the chosen option, or the open answer.
    */
   answers:
     | {
@@ -930,7 +930,7 @@ export interface GameSetting {
       }[]
     | null;
   /**
-   * Scale questions are answered 1 to 5. A comment question is optional free text; only the first one is used.
+   * One question per screen, after the age group. Scale: 1 to 5. Multiple choice: players pick one option. Open question: optional free text.
    */
   questions?:
     | {
@@ -938,8 +938,17 @@ export interface GameSetting {
          * Short id saved with answers, e.g. confidence. Keep it when rewording.
          */
         key: string;
-        type: 'scale' | 'comment';
+        type: 'choice' | 'scale' | 'comment';
         text: string;
+        /**
+         * Saved with each answer as written, so reword sparingly.
+         */
+        options?:
+          | {
+              label: string;
+              id?: string | null;
+            }[]
+          | null;
         /**
          * Shown under 1
          */
@@ -976,6 +985,12 @@ export interface GameSettingsSelect<T extends boolean = true> {
         key?: T;
         type?: T;
         text?: T;
+        options?:
+          | T
+          | {
+              label?: T;
+              id?: T;
+            };
         lowLabel?: T;
         highLabel?: T;
         id?: T;

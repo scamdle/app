@@ -25,7 +25,7 @@ export const Feedback: CollectionConfig = {
     { name: 'scenario', type: 'relationship', relationTo: 'scenarios' },
     { name: 'percent', type: 'number', min: 0, max: 100, admin: { description: 'Score on the scenario, worked out by the server.' } },
     { name: 'ageGroup', type: 'text', required: true },
-    { name: 'answers', type: 'json', required: true, admin: { description: 'Question key → answer from 1 to 5.' } },
+    { name: 'answers', type: 'json', required: true, admin: { description: 'Question key → answer: 1 to 5 for scales, the chosen option, or the open answer.' } },
     { name: 'comment', type: 'textarea' },
     {
       name: 'deviceId',

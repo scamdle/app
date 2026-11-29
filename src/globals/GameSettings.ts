@@ -1,6 +1,12 @@
 import type { GlobalConfig } from 'payload'
 
 import { DEFAULT_AGE_GROUPS, DEFAULT_QUESTIONS } from '@/lib/feedback'
+
+// Payload stores choice options as rows; the code works with plain strings.
+const DEFAULT_QUESTION_ROWS = DEFAULT_QUESTIONS.map(({ options, ...question }) => ({
+  ...question,
+  options: (options ?? []).map((label) => ({ label })),
+}))
 import { GAME_MODES } from '@/lib/exercises/options'
 
 export const GameSettings: GlobalConfig = {
@@ -73,8 +79,11 @@ export const GameSettings: GlobalConfig = {
               name: 'questions',
               type: 'array',
               labels: { singular: 'Question', plural: 'Questions' },
-              defaultValue: DEFAULT_QUESTIONS,
-              admin: { description: 'Scale questions are answered 1 to 5. A comment question is optional free text; only the first one is used.' },
+              defaultValue: DEFAULT_QUESTION_ROWS,
+              admin: {
+                description:
+                  'One question per screen, after the age group. Scale: 1 to 5. Multiple choice: players pick one option. Open question: optional free text.',
+              },
               fields: [
                 {
                   type: 'row',
@@ -86,13 +95,21 @@ export const GameSettings: GlobalConfig = {
                       required: true,
                       defaultValue: 'scale',
                       options: [
+                        { label: 'Multiple choice', value: 'choice' },
                         { label: 'Scale 1–5', value: 'scale' },
-                        { label: 'Comment (optional)', value: 'comment' },
+                        { label: 'Open question (optional)', value: 'comment' },
                       ],
                     },
                   ],
                 },
                 { name: 'text', type: 'text', required: true },
+                {
+                  name: 'options',
+                  type: 'array',
+                  labels: { singular: 'Option', plural: 'Options' },
+                  admin: { condition: (_, sibling) => sibling?.type === 'choice', description: 'Saved with each answer as written, so reword sparingly.' },
+                  fields: [{ name: 'label', type: 'text', required: true }],
+                },
                 {
                   type: 'row',
                   admin: { condition: (_, sibling) => sibling?.type === 'scale' },

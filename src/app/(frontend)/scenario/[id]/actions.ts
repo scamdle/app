@@ -3,7 +3,7 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
-import { feedbackProblem, type FeedbackInput } from '@/lib/feedback'
+import { feedbackProblem, type FeedbackAnswer, type FeedbackInput } from '@/lib/feedback'
 import { loadScenario } from '@/lib/exercises/load'
 import { SCENARIO_WANTS } from '@/lib/exercises/options'
 import { flagPart, knownFlags, partSegments, SCENARIO_PARTS, type ScenarioPart } from '@/lib/exercises/segments'
@@ -171,7 +171,16 @@ export async function submitFeedback(input: FeedbackInput, answers: ScenarioAnsw
   })
   if (existing.totalDocs > 0) return { ok: false, error: 'You already sent feedback today. Thank you!' }
 
-  const comment = input.comment.trim()
+  // Empty open answers are left out; the rest are trimmed and also copied into the
+  // Comment field so they're easy to read in the admin.
+  const given: Record<string, FeedbackAnswer> = {}
+  for (const [key, value] of Object.entries(input.answers)) {
+    if (typeof value !== 'string') given[key] = value
+    else if (value.trim()) given[key] = value.trim()
+  }
+  const comments = form.questions
+    .filter((q) => q.type === 'comment' && typeof given[q.key] === 'string')
+    .map((q) => `${q.text}\n${given[q.key]}`)
   try {
     await payload.create({
       collection: 'feedback',
@@ -181,8 +190,8 @@ export async function submitFeedback(input: FeedbackInput, answers: ScenarioAnsw
         scenario: s.id,
         percent,
         ageGroup: input.ageGroup,
-        answers: input.answers,
-        comment: comment || null,
+        answers: given,
+        comment: comments.join('\n\n') || null,
         deviceId: input.deviceId,
       },
     })
