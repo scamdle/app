@@ -418,7 +418,7 @@ export interface Scenario {
    */
   wantsExplanation?: string | null;
   /**
-   * Copy the exact text, then explain why it is suspicious. Each flag is asked in every step where its text appears: the message, ad or result, the landing page, the reviews.
+   * Copy the exact text, then explain why it is suspicious. Each flag is asked in the first step where its text appears (the message, ad or result, then the landing page, then the reviews). Later steps show it as already found.
    */
   flags?:
     | {

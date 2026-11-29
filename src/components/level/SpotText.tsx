@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { Guess, TokenMark } from '@/lib/scoring/textFlags'
 import { tokenize } from '@/lib/scoring/tokenize'
@@ -12,6 +12,8 @@ const WORD_STYLES: Record<TokenMark['state'] | 'idle' | 'checking', string> = {
   idle: 'cursor-pointer underline decoration-current/60 decoration-dotted decoration-2 underline-offset-4 hover:bg-sun/30 hover:decoration-current',
   checking: 'bg-mist',
   found: 'bg-good-soft font-bold text-good',
+  // Found in an earlier step: shown, not asked again.
+  known: 'bg-good-soft text-good',
   wrong: 'bg-bad-soft text-bad line-through decoration-2',
   missed: 'bg-miss-soft font-bold text-miss outline-2 outline-dashed outline-miss',
 }
@@ -39,12 +41,14 @@ export type SpotResponse = { found: number; wrong: number; marks: TokenMark[]; d
 
 // Tap-the-words game, shared by 3-task levels and scenario step 2. The caller draws the
 // content with the `text` renderer and decides what to send to the server.
-export function SpotText<R extends SpotResponse>({ flagCount, maxWrong, check, onDone, children }: {
+export function SpotText<R extends SpotResponse>({ flagCount, maxWrong, check, onDone, children, checkOnStart = false }: {
   flagCount: number
   maxWrong: number
   check: (guesses: Guess[], giveUp: boolean) => Promise<R>
   onDone: (response: R, guesses: Guess[]) => void
   children: (text: RenderText) => ReactNode
+  // Ask the server for marks before the first tap, e.g. flags found in an earlier step.
+  checkOnStart?: boolean
 }) {
   const guesses = useRef<Guess[]>([])
   const [latest, setLatest] = useState<R | null>(null)
@@ -69,6 +73,12 @@ export function SpotText<R extends SpotResponse>({ flagCount, maxWrong, check, o
     },
     [check, onDone],
   )
+
+  useEffect(() => {
+    if (checkOnStart) void send(false)
+    // Once, when the step opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const marks = new Map((latest?.marks ?? []).map((mark) => [keyOf(mark.segment, mark.token), mark.state]))
 

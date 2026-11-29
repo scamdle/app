@@ -19,8 +19,8 @@ const shop = {
 const counts = (s: Scenario) => scenarioFlagSteps(s).map((step) => [step.part, step.flagCount])
 
 describe('scenarioFlagSteps', () => {
-  it('asks a flag in every part where its text appears', () => {
-    expect(counts(shop)).toEqual([['content', 1], ['landing', 2], ['check', 1]])
+  it('asks a flag only in the first part where its text appears', () => {
+    expect(counts(shop)).toEqual([['content', 1], ['landing', 1], ['check', 1]])
   })
 
   it('skips a part without flags, such as a fake page that looks fine', () => {

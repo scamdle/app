@@ -6,7 +6,7 @@ import { getPayload } from 'payload'
 import { feedbackProblem, type FeedbackInput } from '@/lib/feedback'
 import { loadScenario } from '@/lib/exercises/load'
 import { SCENARIO_WANTS } from '@/lib/exercises/options'
-import { flagInPart, partSegments, SCENARIO_PARTS, type ScenarioPart } from '@/lib/exercises/segments'
+import { flagPart, knownFlags, partSegments, SCENARIO_PARTS, type ScenarioPart } from '@/lib/exercises/segments'
 import { scenarioFlagSteps } from '@/lib/exercises/toPlayableScenario'
 import type {
   ResultItem,
@@ -41,12 +41,13 @@ async function load(id: unknown): Promise<Scenario> {
 const isPart = (p: unknown): p is ScenarioPart => SCENARIO_PARTS.includes(p as ScenarioPart)
 
 // Red flags of one part: the message, ad or result itself, the page, or the reviews.
-const partFlags = (s: Scenario, part: ScenarioPart) => (s.flags ?? []).filter((f) => flagInPart(s, f.text, part))
+const partFlags = (s: Scenario, part: ScenarioPart) => (s.flags ?? []).filter((f) => flagPart(s, f.text) === part)
 
 function flagStep(s: Scenario, part: ScenarioPart, guesses: Guess[], giveUp: boolean) {
   const flags = partFlags(s, part)
   const maxWrong = s.maxWrongGuesses ?? 3
-  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), guesses, maxWrong, giveUp })
+  const known = knownFlags(s, (s.flags ?? []).map((f) => f.text), part)
+  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), known, guesses, maxWrong, giveUp })
   const step: ScenarioStepResult = {
     points: flagPoints(score.found.length, flags.length, score.wrong.length),
     items: [
@@ -61,11 +62,15 @@ function flagStep(s: Scenario, part: ScenarioPart, guesses: Guess[], giveUp: boo
 type Option = { text: string; isCorrect?: boolean | null; explanation?: string | null }
 
 // Step 1's fixed answers. The scenario says which ones fit, with one explanation for those.
-const wantOptions = (s: Scenario): Option[] =>
-  SCENARIO_WANTS.map((want) => {
-    const isCorrect = (s.wants ?? []).includes(want.value)
-    return { text: want.label, isCorrect, explanation: isCorrect ? (s.wantsExplanation ?? null) : null }
-  })
+// The explanation is shown once, under the first right answer.
+const wantOptions = (s: Scenario): Option[] => {
+  const first = SCENARIO_WANTS.findIndex((want) => (s.wants ?? []).includes(want.value))
+  return SCENARIO_WANTS.map((want, i) => ({
+    text: want.label,
+    isCorrect: (s.wants ?? []).includes(want.value),
+    explanation: i === first ? (s.wantsExplanation ?? null) : null,
+  }))
+}
 
 function choiceStep(options: Option[], ticked: number[]) {
   const correct = options.map((option) => option.isCorrect === true)

@@ -43,9 +43,10 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 function useFocusOnChange(key: unknown) {
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    ref.current?.focus()
+    // Back to the top, so "Step 2 of 4" stays in view above the instruction.
+    ref.current?.focus({ preventScroll: true })
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ref.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+    window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' })
   }, [key])
   return ref
 }
@@ -185,6 +186,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
             flagCount={step.flags.flagCount}
             maxWrong={step.flags.maxWrong}
             check={checkWords}
+            checkOnStart
             onDone={(response, guesses) => {
               answers.current.guesses[part] = guesses
               setResult(response.step)

@@ -76,10 +76,19 @@ export function partSegments(exercise: TextContent, part: ScenarioPart): Record<
   return Object.fromEntries(Object.entries(textSegments(exercise)).filter(([id]) => partOf(id) === part))
 }
 
-// A flag counts in every part whose text contains it, so a "-80%" in both the ad and the
-// page is never a wrong tap on either.
 export const flagInPart = (exercise: TextContent, flag: string, part: ScenarioPart) =>
   Object.values(partSegments(exercise, part)).some((text) => text.includes(flag))
+
+// A flag is asked in the first part that contains it. Where it shows up again later (the
+// shop's address on its page and in the reviews), it is shown as already found instead.
+export const flagPart = (exercise: TextContent, flag: string): ScenarioPart | null =>
+  SCENARIO_PARTS.find((part) => flagInPart(exercise, flag, part)) ?? null
+
+// Flags from earlier parts that appear again in this one.
+export const knownFlags = (exercise: TextContent, flags: string[], part: ScenarioPart): string[] => {
+  const earlier = SCENARIO_PARTS.slice(0, SCENARIO_PARTS.indexOf(part))
+  return flags.filter((flag) => earlier.includes(flagPart(exercise, flag)!) && flagInPart(exercise, flag, part))
+}
 
 // Whether the scenario has reviews to check, so the reviews step is drawn at all.
 export const hasCheck = (exercise: TextContent) => Object.keys(partSegments(exercise, 'check')).length > 0
