@@ -26,7 +26,7 @@ export const Scenarios: CollectionConfig = {
   slug: 'scenarios',
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'medium', 'region', 'status'],
+    defaultColumns: ['title', 'medium', 'status', 'usedOn'],
     description:
       'Used when Game settings → Mode is "1 scenario in steps". Every scenario is a scam, best based on a real reported one. Pick one per day in Daily sets.',
   },
@@ -209,5 +209,17 @@ export const Scenarios: CollectionConfig = {
       admin: { description: 'Optional: link to the real warning this is based on (police, CERT-EE, a bank). Editors only.' },
     },
     statusField,
+    {
+      name: 'usedOn',
+      label: 'Used on',
+      type: 'join',
+      collection: 'daily-sets',
+      on: 'scenario',
+      // Upcoming days stay private, like the daily sets themselves.
+      access: editorsOnly,
+      defaultSort: 'date',
+      defaultLimit: 0,
+      admin: { allowCreate: false, defaultColumns: ['date', 'region'] },
+    },
   ],
 }

@@ -19,6 +19,11 @@ import { ChecklistFeatureClient as ChecklistFeatureClient_e70f5e05f09f93e00b997e
 import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { DayCell as DayCell_ed6bf239591a736c3538894348f33f61 } from '../../../components/admin/DayCell'
+import { DayField as DayField_2510bc5d2abb09d4b848c015da1f4384 } from '../../../components/admin/DayField'
+import { CalendarLink as CalendarLink_f8775be5e59388641a4741c4b88e3b22 } from '../../../components/admin/CalendarLink'
+import { CalendarNavLink as CalendarNavLink_f8775be5e59388641a4741c4b88e3b22 } from '../../../components/admin/CalendarLink'
+import { DailyCalendar as DailyCalendar_b91435beb3f65fb1428ade8dee556b82 } from '../../../components/admin/DailyCalendar'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
@@ -45,6 +50,11 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BlockquoteFeatureClient": BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient": HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient": InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/DayCell#DayCell": DayCell_ed6bf239591a736c3538894348f33f61,
+  "/components/admin/DayField#DayField": DayField_2510bc5d2abb09d4b848c015da1f4384,
+  "/components/admin/CalendarLink#CalendarLink": CalendarLink_f8775be5e59388641a4741c4b88e3b22,
+  "/components/admin/CalendarLink#CalendarNavLink": CalendarNavLink_f8775be5e59388641a4741c4b88e3b22,
+  "/components/admin/DailyCalendar#DailyCalendar": DailyCalendar_b91435beb3f65fb1428ade8dee556b82,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

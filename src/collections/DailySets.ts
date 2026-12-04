@@ -1,14 +1,16 @@
 import type { CollectionConfig } from 'payload'
 
+import { ISO_DAY } from '@/lib/dates'
 import { DEFAULT_REGION, REGIONS } from '@/lib/regions'
 
 export const DailySets: CollectionConfig = {
   slug: 'daily-sets',
   admin: {
     useAsTitle: 'date',
-    defaultColumns: ['date', 'region', 'exercises'],
+    defaultColumns: ['date', 'scenario', 'region', 'exercises'],
+    components: { beforeListTable: ['/components/admin/CalendarLink#CalendarLink'] },
     description:
-      'Choose what players get on a date: 3 Exercises for 3-task mode, a Scenario for scenario mode, or both so either mode works. If a date has no set, players get the most recent earlier one.',
+      'Choose what players get on a date: 3 Exercises for 3-task mode, a Scenario for scenario mode, or both so either mode works. If a date has no set, players get the most recent earlier one. The calendar view shows the month at a glance.',
   },
   access: {
     // Players get today's set through the home screen, so upcoming sets stay private.
@@ -20,8 +22,8 @@ export const DailySets: CollectionConfig = {
       name: 'date',
       type: 'text',
       required: true,
-      admin: { description: 'As YYYY-MM-DD, e.g. 2026-11-20.' },
-      validate: (value: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? true : 'Use the format YYYY-MM-DD.'),
+      admin: { components: { Field: '/components/admin/DayField#DayField', Cell: '/components/admin/DayCell#DayCell' } },
+      validate: (value: unknown) => (ISO_DAY.test(String(value)) ? true : 'Pick a day.'),
     },
     { name: 'region', type: 'select', required: true, defaultValue: DEFAULT_REGION, options: [...REGIONS] },
     {
