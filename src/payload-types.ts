@@ -78,7 +78,11 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    scenarios: {
+      usedOn: 'daily-sets';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -476,20 +480,22 @@ export interface Scenario {
    */
   basedOn?: string | null;
   status: 'draft' | 'in-review' | 'published';
+  usedOn?: {
+    docs?: (number | DailySet)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Choose what players get on a date: 3 Exercises for 3-task mode, a Scenario for scenario mode, or both so either mode works. If a date has no set, players get the most recent earlier one.
+ * Choose what players get on a date: 3 Exercises for 3-task mode, a Scenario for scenario mode, or both so either mode works. If a date has no set, players get the most recent earlier one. The calendar view shows the month at a glance.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "daily-sets".
  */
 export interface DailySet {
   id: number;
-  /**
-   * As YYYY-MM-DD, e.g. 2026-11-20.
-   */
   date: string;
   region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be';
   /**
@@ -824,6 +830,7 @@ export interface ScenariosSelect<T extends boolean = true> {
   explanation?: T;
   basedOn?: T;
   status?: T;
+  usedOn?: T;
   updatedAt?: T;
   createdAt?: T;
 }

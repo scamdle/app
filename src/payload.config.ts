@@ -23,6 +23,12 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    components: {
+      afterNavLinks: ['/components/admin/CalendarLink#CalendarNavLink'],
+      views: {
+        dailyCalendar: { Component: '/components/admin/DailyCalendar#DailyCalendar', path: '/daily-calendar' },
+      },
+    },
   },
   collections: [Users, Media, Exercises, Scenarios, DailySets, Feedback],
   globals: [GameSettings],
