@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { optionStars, verdictStars } from './choices'
+import { piecesOf } from './pieces'
 import { scoreTextFlags, textFlagStars } from './textFlags'
 import { tokenize } from './tokenize'
 
@@ -48,25 +49,29 @@ describe('text flag stars', () => {
 describe('scoreTextFlags', () => {
   const segments = { body: 'Dear customer. Act within 24 hours at evil.example now. Thanks!' }
   const flags = ['within 24 hours', 'evil.example', 'Dear customer']
-  const pieces = tappable(segments.body)
+  const pieces = piecesOf('body', segments.body, flags).filter((p) => p.index !== null).map((p) => p.text)
   const at = (text: string) => ({ segment: 'body', token: pieces.indexOf(text) })
 
   it('splits the sample as expected', () => {
-    expect(pieces).toEqual(['Dear customer.', 'Act within 24 hours at', 'evil.example', 'now.', 'Thanks!'])
+    expect(pieces).toEqual(['Dear customer.', 'Act', 'within 24 hours', 'at', 'evil.example', 'now.', 'Thanks!'])
   })
 
-  it('finds a flag by tapping its sentence', () => {
-    const score = scoreTextFlags({ segments, flags, checks: [[at('Act within 24 hours at')]] })
+  it('finds a flag by tapping exactly that phrase', () => {
+    const score = scoreTextFlags({ segments, flags, checks: [[at('within 24 hours')]] })
     expect(score.found).toEqual([0])
     expect(score.finished).toBe(false)
-    expect(score.marks).toEqual([{ ...at('Act within 24 hours at'), state: 'found' }])
+    expect(score.marks).toEqual([{ ...at('within 24 hours'), state: 'found' }])
   })
 
-  it('finds every flag in a tapped sentence', () => {
+  it('finds both flags when they overlap', () => {
     const shared = { body: 'Pay within 24 hours or lose access.' }
-    const score = scoreTextFlags({ segments: shared, flags: ['within 24 hours', 'lose access'], checks: [[{ segment: 'body', token: 0 }]] })
+    const score = scoreTextFlags({ segments: shared, flags: ['Pay within 24 hours', 'within 24 hours'], checks: [[{ segment: 'body', token: 1 }]] })
     expect(score).toMatchObject({ found: [0, 1], finished: true, stars: 3 })
-    expect(score.marks).toHaveLength(1)
+    expect(score.marks).toHaveLength(2)
+  })
+
+  it('does not count the words around a flag as the flag', () => {
+    expect(scoreTextFlags({ segments, flags, checks: [[at('Act')]] })).toMatchObject({ found: [], wrong: ['Act'] })
   })
 
   it('does not reveal missed flags until finished', () => {
@@ -75,7 +80,7 @@ describe('scoreTextFlags', () => {
   })
 
   it('finishes with 3 stars when every flag is found with no mistakes', () => {
-    const guesses = [at('Dear customer.'), at('Act within 24 hours at'), at('evil.example')]
+    const guesses = [at('Dear customer.'), at('within 24 hours'), at('evil.example')]
     expect(scoreTextFlags({ segments, flags, checks: [guesses] })).toMatchObject({ finished: true, stars: 3 })
   })
 
@@ -98,8 +103,8 @@ describe('scoreTextFlags', () => {
   })
 
   it('counts a button as found when its address is the red flag', () => {
-    const email = { 'email.body.0': 'Verify now', 'email.url.0': 'http://evil.example' }
-    const score = scoreTextFlags({ segments: email, flags: ['evil.example'], checks: [[{ segment: 'email.body.0', token: 0 }]] })
+    const email = { 'email.button.0': 'Verify now', 'email.url.0': 'http://evil.example' }
+    const score = scoreTextFlags({ segments: email, flags: ['evil.example'], checks: [[{ segment: 'email.button.0', token: 0 }]] })
     expect(score).toMatchObject({ found: [0], wrong: [], finished: true })
   })
 
@@ -108,7 +113,7 @@ describe('scoreTextFlags', () => {
   })
 
   it('gives 2 stars when finding every flag took more than one check', () => {
-    const checks = [[at('Dear customer.')], [at('Act within 24 hours at'), at('evil.example')]]
+    const checks = [[at('Dear customer.')], [at('within 24 hours'), at('evil.example')]]
     expect(scoreTextFlags({ segments, flags, checks })).toMatchObject({ finished: true, checks: 2, stars: 2 })
   })
 

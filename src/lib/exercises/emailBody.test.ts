@@ -31,7 +31,7 @@ describe('emailParts', () => {
     expect(textSegments({ medium: 'email', email })).toEqual({
       'email.fromName': 'Bank',
       'email.body.0': 'Hi\n',
-      'email.body.1': 'Verify now',
+      'email.button.1': 'Verify now',
       'email.url.1': 'http://bad.example',
     })
   })

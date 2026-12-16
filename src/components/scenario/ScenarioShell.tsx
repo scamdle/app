@@ -184,6 +184,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
         <div key={stepIndex}>
           <SpotText
             flagCount={step.flags.flagCount}
+            pieces={scenario.pieces}
             check={checkWords}
             checkOnStart
             onDone={(response, checks) => {

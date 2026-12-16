@@ -25,8 +25,10 @@ export function emailParts(body: string): EmailPart[] {
 export const hasBrokenLink = (body: string) => emailParts(body).some((part) => part.kind === 'text' && /\]\s*\(/.test(part.text))
 
 // The tappable pieces of the body: each stretch of text, each link's words, and its address.
-export const emailTextId = (part: number) => `email.body.${part}`
+const PART_IDS = { text: 'body', button: 'button', link: 'link' }
+export const emailTextId = (part: EmailPart, i: number) => `email.${PART_IDS[part.kind]}.${i}`
 export const emailUrlId = (part: number) => `email.url.${part}`
 
 // A button and the address behind it belong together: distrusting either one is right.
-export const linkOfUrl = (segment: string) => (segment.startsWith('email.url.') ? segment.replace('email.url.', 'email.body.') : null)
+export const linksOfUrl = (segment: string) =>
+  segment.startsWith('email.url.') ? ['button', 'link'].map((kind) => segment.replace('.url.', `.${kind}.`)) : []

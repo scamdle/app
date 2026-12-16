@@ -60,7 +60,7 @@ export function LevelShell({ exercise, day }: { exercise: Playable; day: string 
       <p className="mb-5">{howToPlay(exercise)}</p>
 
       {exercise.format === 'spot-text' && (
-        <SpotText flagCount={exercise.flagCount} check={check} onDone={(response) => finish(response.result!)}>
+        <SpotText flagCount={exercise.flagCount} pieces={exercise.pieces} check={check} onDone={(response) => finish(response.result!)}>
           {(text) => {
             const { content } = exercise
             if (content.kind === 'email') return <EmailView email={content} text={text} />

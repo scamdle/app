@@ -3,19 +3,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { MAX_CHECKS, type Guess, type TokenMark } from '@/lib/scoring/textFlags'
-import { tokenize } from '@/lib/scoring/tokenize'
+import { isButton, type Pieces } from '@/lib/scoring/pieces'
 
 import { Button } from './Button'
 import type { RenderText } from './views'
 
 const WORD_STYLES: Record<TokenMark['state'] | 'idle' | 'picked', string> = {
-  idle: 'cursor-pointer border-dashed border-current/45 hover:border-current hover:bg-sun/30',
-  picked: 'cursor-pointer border-ink bg-sun font-bold text-ink',
-  found: 'border-good bg-good-soft font-bold text-good',
+  idle: 'cursor-pointer hover:bg-sun/35',
+  // Like a highlighter pen. No bold anywhere: it would make the text jump on every tap.
+  picked: 'cursor-pointer bg-sun text-ink',
+  found: 'bg-good-soft text-good underline decoration-2 underline-offset-4',
   // Found in an earlier step: shown, not asked again.
-  known: 'border-transparent bg-good-soft text-good',
-  wrong: 'border-bad bg-bad-soft text-bad',
-  missed: 'border-dashed border-miss bg-miss-soft font-bold text-miss',
+  known: 'bg-good-soft text-good',
+  wrong: 'bg-bad-soft text-bad line-through decoration-2',
+  missed: 'bg-miss-soft text-miss underline decoration-dashed decoration-2 underline-offset-4',
 }
 
 // The colours in words, for screen readers.
@@ -38,8 +39,10 @@ export type SpotResponse = { found: number; checks: number; marks: TokenMark[]; 
 // Pick the suspicious pieces, then press Check answers, up to MAX_CHECKS times. Shared by
 // 3-task levels and the scenario's red-flag steps. The caller draws the content with the
 // `text` renderer and decides what to send to the server.
-export function SpotText<R extends SpotResponse>({ flagCount, check, onDone, children, checkOnStart = false }: {
+export function SpotText<R extends SpotResponse>({ flagCount, pieces, check, onDone, children, checkOnStart = false }: {
   flagCount: number
+  // The text cut into tappable pieces, per segment.
+  pieces: Pieces
   check: (checks: Guess[][], giveUp: boolean) => Promise<R>
   onDone: (response: R, checks: Guess[][]) => void
   children: (text: RenderText) => ReactNode
@@ -101,10 +104,10 @@ export function SpotText<R extends SpotResponse>({ flagCount, check, onDone, chi
     setPicked((list) => (list.some((g) => same(g, guess)) ? list.filter((g) => !same(g, guess)) : [...list, guess]))
   }
 
-  // Each piece is its own box with space around it, so it's easy to hit and hard to hit the
-  // wrong one. Spans rather than buttons, so a long sentence still wraps like text.
+  // The message reads like a real one; each piece is an inline span that wraps like text.
+  // The see-through border makes a piece as tall as its line (48px) without a taller highlight.
   const render: RenderText = (segment, value) =>
-    tokenize(value).map((token) => {
+    (pieces[segment] ?? [{ text: value, start: 0, end: value.length, index: null }]).map((token) => {
       if (token.index === null) return token.text
       const guess = { segment, token: token.index }
       const state = markOf(guess) ?? (picked.some((g) => same(g, guess)) ? 'picked' : 'idle')
@@ -124,9 +127,11 @@ export function SpotText<R extends SpotResponse>({ flagCount, check, onDone, chi
               if (!event.repeat) tap(guess, event.timeStamp)
             }
           }}
-          className={`my-1.5 mr-2 inline-block min-h-13 max-w-full touch-manipulation rounded-xl border-2 px-3 py-2.5 align-middle leading-snug select-none [overflow-wrap:anywhere] ${
-            finished && state === 'idle' ? 'border-transparent' : WORD_STYLES[state]
-          }`}
+          className={`touch-manipulation select-none [overflow-wrap:anywhere] ${
+            isButton(segment)
+              ? 'inline-block px-6 py-3 leading-snug'
+              : '-mx-0.5 rounded-[0.875rem] border-y-8 border-transparent bg-clip-padding px-0.5 py-1 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]'
+          } ${finished && state === 'idle' ? '' : WORD_STYLES[state]}`}
         >
           {token.text}
           {label && <span className="sr-only"> ({label})</span>}

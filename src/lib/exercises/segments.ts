@@ -25,7 +25,7 @@ export function textSegments(exercise: TextContent): Record<string, string> {
     segments['email.fromAddress'] = exercise.email?.fromAddress
     segments['email.subject'] = exercise.email?.subject
     emailParts(exercise.email?.body ?? '').forEach((part, i) => {
-      segments[emailTextId(i)] = part.text
+      segments[emailTextId(part, i)] = part.text
       if (part.kind !== 'text') segments[emailUrlId(i)] = part.url
     })
   }

@@ -1,4 +1,5 @@
 import type { Stars } from '@/lib/scoring/types'
+import type { Pieces } from '@/lib/scoring/pieces'
 import type { Guess, TokenMark } from '@/lib/scoring/textFlags'
 import type { AdPlatform, Platform } from './options'
 
@@ -22,7 +23,7 @@ type Base = { id: number; title: string; description: string }
 // Everything the browser gets before answering. Nothing here gives an answer away.
 export type Playable = Base &
   (
-    | { format: 'spot-text'; content: PlayableEmail | PlayableMessage | PlayableLink; flagCount: number }
+    | { format: 'spot-text'; content: PlayableEmail | PlayableMessage | PlayableLink; flagCount: number; pieces: Pieces }
     | { format: 'real-or-fake'; content: PlayableLink }
     | { format: 'what-next'; content: PlayableEmail | PlayableMessage; scenario: string; options: string[] }
   )
@@ -60,6 +61,8 @@ export type PlayableScenario = Base & {
   check: PlayableCheck | null
   wantOptions: string[] | null
   flagSteps: ScenarioFlagStep[]
+  // The text cut into tappable pieces. Doesn't say which ones are red flags.
+  pieces: Pieces
   nextPrompt: string
   nextOptions: string[]
 }

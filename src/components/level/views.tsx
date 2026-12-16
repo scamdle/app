@@ -10,8 +10,8 @@ export type RenderText = (segment: string, value: string) => ReactNode
 
 export const plainText: RenderText = (_, value) => value
 
-// Tappable pieces are boxes that bring their own height and margins, so their lines stay close.
-export const lines = (text: RenderText) => (text === plainText ? 'leading-loose' : 'leading-8')
+// Tappable phrases need 48px of height each, so those lines sit further apart.
+export const lines = (text: RenderText) => (text === plainText ? 'leading-loose' : 'leading-12')
 
 const initials = (name: string) =>
   name
@@ -23,7 +23,7 @@ const initials = (name: string) =>
 
 // Drawn like a mail app. "Postbox", the initials and the time are decoration.
 export function EmailView({ email, text = plainText }: { email: PlayableEmail; text?: RenderText }) {
-  const spaced = text === plainText ? 'leading-snug' : 'leading-8'
+  const spaced = text === plainText ? 'leading-snug' : 'leading-12'
   const parts = emailParts(email.body)
   return (
     <article className="on-paper overflow-hidden rounded-2xl bg-paper text-[#16171d]">
@@ -47,11 +47,11 @@ export function EmailView({ email, text = plainText }: { email: PlayableEmail; t
           </div>
           <span aria-hidden="true" className="text-[1.0625rem] text-[#4a4b55]">Today, 09:12</span>
         </div>
-        <div className={`mt-5 break-words whitespace-pre-wrap ${text === plainText ? 'leading-relaxed' : 'leading-8'}`}>
+        <div className={`mt-5 break-words whitespace-pre-wrap ${text === plainText ? 'leading-relaxed' : 'leading-12'}`}>
           {parts.map((part, i) => {
-            if (part.kind === 'text') return <span key={i}>{text === plainText ? withLinks(part.text, 'text-[#1a47b8]') : text(emailTextId(i), part.text)}</span>
-            const look = part.kind === 'button' ? `my-1 inline-block max-w-full rounded-xl bg-[#1f4fc4] font-bold text-white ${text === plainText ? 'px-6 py-3' : 'pl-2'}` : 'text-[#1a47b8] underline underline-offset-2'
-            return <span key={i} className={look}>{text(emailTextId(i), part.text)}</span>
+            if (part.kind === 'text') return <span key={i}>{text === plainText ? withLinks(part.text, 'text-[#1a47b8]') : text(emailTextId(part, i), part.text)}</span>
+            const look = part.kind === 'button' ? `my-1 inline-block max-w-full overflow-hidden rounded-lg bg-[#1f4fc4] font-bold text-white ${text === plainText ? 'px-6 py-3' : ''}` : 'text-[#1a47b8] underline underline-offset-2'
+            return <span key={i} className={look}>{text(emailTextId(part, i), part.text)}</span>
           })}
         </div>
         {/* A phone or computer shows this when you hold or hover over a link. Here it's always visible. */}
@@ -77,7 +77,7 @@ export function ChatView({ message, text = plainText }: { message: PlayableMessa
   return (
     <article className="on-paper overflow-hidden rounded-2xl text-ink">
       <header className="border-b border-mist bg-white px-5 py-3">
-        <strong className={`block text-xl break-words ${text === plainText ? '' : 'leading-8'}`}>{text('message.sender', message.sender)}</strong>
+        <strong className={`block text-xl break-words ${text === plainText ? '' : 'leading-12'}`}>{text('message.sender', message.sender)}</strong>
         <span className="text-lg">Messenger</span>
       </header>
       <div className="flex min-h-48 flex-col gap-3 bg-white p-4 sm:p-5">

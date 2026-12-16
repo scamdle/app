@@ -42,8 +42,9 @@ const partFlags = (s: Scenario, part: ScenarioPart) => (s.flags ?? []).filter((f
 
 function flagStep(s: Scenario, part: ScenarioPart, checks: Guess[][], giveUp: boolean) {
   const flags = partFlags(s, part)
-  const known = knownFlags(s, (s.flags ?? []).map((f) => f.text), part)
-  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), known, checks, giveUp })
+  const all = (s.flags ?? []).map((f) => f.text)
+  const known = knownFlags(s, all, part)
+  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), known, cutAround: all, checks, giveUp })
   const step: ScenarioStepResult = {
     points: flagPoints(score.found.length, flags.length, score.wrong.length, score.checks),
     items: [

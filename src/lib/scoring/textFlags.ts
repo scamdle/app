@@ -1,6 +1,6 @@
-import { linkOfUrl } from '@/lib/exercises/emailBody'
+import { linksOfUrl } from '@/lib/exercises/emailBody'
 
-import { tokenize } from './tokenize'
+import { allPieces } from './pieces'
 import type { Stars } from './types'
 
 export type Guess = { segment: string; token: number }
@@ -42,12 +42,14 @@ export function scoreTextFlags(args: {
   segments: Record<string, string>
   flags: string[]
   known?: string[]
+  // Every flag of the exercise, also those of other steps: the text is cut around all of them.
+  cutAround?: string[]
   checks: Guess[][]
   giveUp?: boolean
 }): TextFlagsScore {
-  const { segments, flags, known = [], checks, giveUp = false } = args
+  const { segments, flags, known = [], cutAround = [...flags, ...known], checks, giveUp = false } = args
   const tokens = Object.fromEntries(
-    Object.entries(segments).map(([id, text]) => [id, tokenize(text).filter((t) => t.index !== null)]),
+    Object.entries(allPieces(segments, cutAround)).map(([id, pieces]) => [id, pieces.filter((t) => t.index !== null)]),
   )
 
   const tokensOf = (flag: string) => {
@@ -63,8 +65,9 @@ export function scoreTextFlags(args: {
         at = text.indexOf(flag, at + 1)
       }
       // A red flag in a link's address can also be found by picking the button or link itself.
-      const link = linkOfUrl(segment)
-      if (link && text.includes(flag)) tokens[link]?.forEach((token) => hits.push({ segment: link, token: token.index! }))
+      if (text.includes(flag)) {
+        for (const link of linksOfUrl(segment)) tokens[link]?.forEach((token) => hits.push({ segment: link, token: token.index! }))
+      }
     }
     return hits
   }

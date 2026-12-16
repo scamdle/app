@@ -1,7 +1,8 @@
+import { allPieces } from '@/lib/scoring/pieces'
 import type { Scenario } from '@/payload-types'
 
 import { SCENARIO_WANTS, type AdPlatform } from './options'
-import { flagPart, hasCheck, SCENARIO_PARTS } from './segments'
+import { flagPart, hasCheck, SCENARIO_PARTS, textSegments } from './segments'
 import { toEmail, toMessage } from './toPlayable'
 import type { PlayableCheck, PlayableLanding, PlayableScenario, ScenarioContent, ScenarioFlagStep } from './types'
 
@@ -63,7 +64,7 @@ export function scenarioFlagSteps(s: Scenario): ScenarioFlagStep[] {
 }
 
 // The only way scenario data reaches the browser before an answer: no flags, no correct
-// options, only what's shown and how many flags each step has.
+// options, only what's shown, the pieces it's cut into and how many flags each step has.
 export function toPlayableScenario(s: Scenario): PlayableScenario | null {
   const content = toContent(s)
   const nextOptions = (s.nextOptions ?? []).map((option) => option.text)
@@ -78,6 +79,7 @@ export function toPlayableScenario(s: Scenario): PlayableScenario | null {
     // Older scenarios without an answer here simply skip step 1.
     wantOptions: s.wants?.length ? SCENARIO_WANTS.map((want) => want.label) : null,
     flagSteps: scenarioFlagSteps(s),
+    pieces: allPieces(textSegments(s), (s.flags ?? []).map((flag) => flag.text)),
     nextPrompt: s.nextPrompt ?? '',
     nextOptions,
   }

@@ -75,7 +75,7 @@ Each exercise has a format (how it plays), a medium (what the player looks at) a
 
 | Format | Media | How it plays |
 | --- | --- | --- |
-| Spot the red flags | Email, link, SMS, WhatsApp, Messenger | Every sentence can be tapped, and web and email addresses are their own tap even inside a sentence. (Until 21 November it was single words, which was too fiddly and confusing.) Each piece is its own box with space around it. Tapping picks it, tapping again or Undo takes it back, and nothing is judged until the player presses Check answers: right picks turn green, wrong ones red. There are 3 checks. A sentence holding two flags finds both. (Until 17 December every tap was judged at once; half of the 51+ testers tapped something by accident.) |
+| Spot the red flags | Email, link, SMS, WhatsApp, Messenger | The message looks like a real one, and every phrase in it can be tapped. The code cuts the text around each red flag ("Your account will be closed / within 24 hours / unless you confirm your details") and cuts harmless sentences into phrases too, so a cut never gives a flag away. Web and email addresses and buttons stay whole. (Until 21 November it was single words, which was too fiddly, then whole sentences, which didn't show what exactly was wrong.) Tapping highlights a phrase, tapping again or Undo takes it back, and nothing is judged until the player presses Check answers: right picks turn green, wrong ones red. There are 3 checks. (Until 17 December every tap was judged at once; half of the 51+ testers tapped something by accident.) |
 | Real or fake | Link | One item and a big X or check mark. |
 | What would you do next? | Email, SMS | The message with a scenario beside it. The player ticks every right action and presses Check once. |
 
@@ -90,7 +90,7 @@ To cut authoring work by about a third, a day can be **one scenario played in 3 
 | Step | What the player does |
 |---|---|
 | What does it want? | "What is this trying to get Anna to do?" Tick every answer that fits: pay or buy, log in or enter bank or card details, give a code or password, call or install something. Always the same four, and the answer must be visible on the first screen. |
-| Red flags | Pick the suspicious sentences in the message, ad or search result, then press Check answers. At most 3 checks per step. |
+| Red flags | Pick the suspicious phrases in the message, ad or search result, then press Check answers. At most 3 checks per step. |
 | The page | Ads and search results only: "Anna clicked it anyway", red flags on the landing page. Skipped when it has none. |
 | The reviews | Optional, for fake shops whose page looks fine: Anna looks for reviews, red flags in them. |
 | What next? | Tick every good next step. |
