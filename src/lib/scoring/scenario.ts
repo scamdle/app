@@ -1,13 +1,15 @@
 // Scenario mode scores each step from 0 to 1 and the whole scenario from 0 to 100%.
 
-// A wrong tap costs a tenth of the step, so guessing every word doesn't pay.
-export const WRONG_TAP_COST = 0.1
+// Each wrong pick costs a tenth of the step, so picking everything doesn't pay. So does each
+// check after the first: fewer checks, better score.
+export const WRONG_PICK_COST = 0.1
+export const EXTRA_CHECK_COST = 0.1
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
-export function flagPoints(found: number, total: number, wrong: number): number {
+export function flagPoints(found: number, total: number, wrong: number, checks: number): number {
   if (total <= 0) return 0
-  return clamp(found / total - WRONG_TAP_COST * wrong)
+  return clamp(found / total - WRONG_PICK_COST * wrong - EXTRA_CHECK_COST * Math.max(0, checks - 1))
 }
 
 // Tick-every-right-answer: right ticks minus wrong ticks, out of the number of right answers.

@@ -43,7 +43,7 @@ const email = {
 
 We noticed unusual activity on your account. Your account will be closed within 24 hours unless you confirm your details.
 
-Verify here: http://lumobank-veilig.com/verify
+[Verify my account](http://lumobank-veilig.com/verify)
 
 Please also reply with your card PIN so we can confirm it is you.
 
@@ -65,7 +65,6 @@ const list: Sample[] = [
     format: 'spot-red-flags',
     medium: 'email',
     email,
-    maxWrongGuesses: 3,
     flags: [
       { text: 'lumobank-veilig.com', reason: 'This is not the bank’s real address, even though the name is in it.' },
       { text: 'within 24 hours', reason: 'Scammers rush you so you don’t stop and think.' },
@@ -83,7 +82,6 @@ const list: Sample[] = [
       sender: '+372 5550 8877',
       bubbles: [{ text: 'Your parcel is held at customs. Pay the 1,99 € fee today: http://parcel-fee.example/pay' }],
     },
-    maxWrongGuesses: 2,
     flags: [
       { text: 'parcel-fee.example', reason: 'A delivery company wouldn’t use a random address like this.' },
       { text: 'fee', reason: 'A small fee is a common way to get your card details.' },
@@ -102,7 +100,6 @@ const list: Sample[] = [
         { text: 'I need money urgently for a bill. Can you send 800 € today? Please don’t tell Mum.' },
       ],
     },
-    maxWrongGuesses: 3,
     flags: [
       { text: 'new number', reason: 'Check by calling the number you already have for them.' },
       { text: 'urgently', reason: 'Pressure is the scammer’s main tool.' },
@@ -119,7 +116,6 @@ const list: Sample[] = [
       sender: 'Mari Tamm',
       bubbles: [{ text: 'OMG you won a free phone! Just enter your bank details here: prize-winners.example' }],
     },
-    maxWrongGuesses: 3,
     flags: [
       { text: 'won a free phone', reason: 'Anna never entered a competition.' },
       { text: 'bank details', reason: 'A real prize wouldn’t need your bank details.' },
@@ -131,7 +127,6 @@ const list: Sample[] = [
     format: 'spot-red-flags',
     medium: 'link',
     link: { context: 'In a text from “Lumo Bank”', url: 'https://lumobank.com.secure-login.net/verify' },
-    maxWrongGuesses: 3,
     flags: [{ text: 'secure-login.net', reason: 'The real address is what comes right before the first “/”. Here that’s secure-login.net.' }],
   },
   {
@@ -192,7 +187,6 @@ const scenarios: ScenarioSample[] = [
     wants: ['details'],
     wantsExplanation: 'It asks her to open a link and confirm her bank details.',
     verdictReason: 'The address only looks like Lumo Bank’s, it rushes her, and it asks for her PIN. No real bank ever does that.',
-    maxWrongGuesses: 3,
     flags: [
       { text: 'lumobank-veilig.com', reason: 'This is not the bank’s real address, even though the name is in it.' },
       { text: 'within 24 hours', reason: 'Scammers rush you so you don’t stop and think.' },
@@ -223,7 +217,6 @@ const scenarios: ScenarioSample[] = [
     wants: ['pay'],
     wantsExplanation: 'It asks her to send 280 €.',
     verdictReason: 'A new number, a money emergency and “don’t call” are the pattern of this scam. The caller counts on her worrying about her family.',
-    maxWrongGuesses: 3,
     flags: [
       { text: 'this is my new number', reason: 'Scammers write from a new number so she can’t check it against the old one.' },
       { text: 'Can you send me 280 €?', reason: 'A sudden request for money is the point of the whole message.' },
@@ -268,7 +261,6 @@ const scenarios: ScenarioSample[] = [
     wants: ['pay'],
     wantsExplanation: '“Shop now” leads to a page where she pays.',
     verdictReason: 'Prices this low, a ticking clock and “bank transfer only” are classic signs of a fake shop. Money sent by bank transfer is very hard to get back.',
-    maxWrongGuesses: 3,
     flags: [
       { text: '-80%', reason: 'A price far below every other shop is too good to be true.' },
       { text: 'Only 2 left', reason: 'Made-up shortage to make you hurry.' },
@@ -306,7 +298,6 @@ const scenarios: ScenarioSample[] = [
     wants: ['details'],
     wantsExplanation: 'It asks her to log in with her card number and PIN.',
     verdictReason: 'Anyone can pay to appear at the top of a search as “Sponsored”. The address isn’t lumobank.com, and a bank never asks for your PIN online.',
-    maxWrongGuesses: 3,
     flags: [
       { text: 'Sponsored', reason: 'Scammers pay to appear above the real bank. Look past the ads.' },
       { text: 'lumo-bank-login.help', reason: 'The bank’s real address is lumobank.com.' },

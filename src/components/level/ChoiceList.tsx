@@ -6,11 +6,17 @@ import { Button } from './Button'
 
 export type ChoiceCheck = { correct: boolean[]; reasons: (string | null)[] }
 
-// One word per option: did the player handle it right (ticked a right answer, or left a wrong one empty)?
-const TONES = {
-  good: { word: 'Correct', mark: '✓', border: 'border-good', box: 'bg-good-soft', text: 'text-good' },
-  bad: { word: 'Incorrect', mark: '✗', border: 'border-bad', box: 'bg-bad-soft', text: 'text-bad' },
+// Only the border gets a colour; the word says the same for players who can't tell the colours apart.
+const OUTCOMES = {
+  right: { word: 'Correct', mark: '✓', border: 'border-[#1f9d5b]' },
+  wrong: { word: 'Incorrect', mark: '✗', border: 'border-[#e5484d]' },
+  missed: { word: 'You missed this one', mark: '✗', border: 'border-[#e5484d]' },
 }
+
+// A wrong answer that was rightly left empty has no outcome and stays as it was: testers took
+// green there to mean they should have ticked it.
+const outcome = (correct: boolean, ticked: boolean) =>
+  ticked ? OUTCOMES[correct ? 'right' : 'wrong'] : correct ? OUTCOMES.missed : null
 
 // Tick every right answer, then one Check. `submit` asks the server which options were
 // correct and why; the answers then open up inside each option.
@@ -43,7 +49,9 @@ export function ChoiceList({ heading, options, submit }: {
     }
   }
 
-  const rightCount = checked ? options.filter((_, i) => checked.correct[i] === ticked.includes(i)).length : 0
+  const total = checked ? checked.correct.filter(Boolean).length : 0
+  const rightTicks = checked ? ticked.filter((i) => checked.correct[i]).length : 0
+  const wrongTicks = ticked.length - rightTicks
 
   return (
     <section>
@@ -53,10 +61,10 @@ export function ChoiceList({ heading, options, submit }: {
         <div className="flex flex-col gap-3">
           {options.map((option, i) => {
             const isTicked = ticked.includes(i)
-            const after = checked && TONES[checked.correct[i] === isTicked ? 'good' : 'bad']
+            const after = checked && outcome(checked.correct[i], isTicked)
             const reason = checked?.reasons[i]
             return (
-              <label key={i} className={`on-paper flex flex-col overflow-hidden rounded-xl border-4 bg-paper text-ink ${after ? after.border : 'cursor-pointer border-transparent'}`}>
+              <label key={i} className={`on-paper flex flex-col overflow-hidden rounded-xl border-4 bg-paper text-ink ${after ? after.border : 'border-mist'} ${checked ? '' : 'cursor-pointer'}`}>
                 <span className="flex min-h-14 items-start gap-3 p-3">
                   <input
                     type="checkbox"
@@ -71,8 +79,8 @@ export function ChoiceList({ heading, options, submit }: {
                   <span>{option}</span>
                 </span>
                 {after && (
-                  <span className={`block border-t-2 border-mist p-3 ${after.box}`}>
-                    <strong className={`block text-lg ${after.text}`}>
+                  <span className="block border-t-2 border-mist p-3">
+                    <strong className="block text-lg">
                       <span aria-hidden="true">{after.mark} </span>
                       {after.word}
                     </strong>
@@ -86,7 +94,8 @@ export function ChoiceList({ heading, options, submit }: {
       </fieldset>
       {checked && (
         <p ref={summary} tabIndex={-1} className="mt-4 text-xl font-bold">
-          {rightCount} of {options.length} correct
+          You found {rightTicks} of {total} right {total === 1 ? 'answer' : 'answers'}
+          {wrongTicks > 0 && `, with ${wrongTicks} wrong ${wrongTicks === 1 ? 'tick' : 'ticks'}`}.
         </p>
       )}
       {checked === null && (

@@ -205,6 +205,9 @@ export interface Exercise {
     fromName?: string | null;
     fromAddress?: string | null;
     subject?: string | null;
+    /**
+     * To add a button, put this on a line of its own: [Verify my account](http://lumobank-veilig.com/verify). Inside a sentence, the same thing becomes a link. Players also see the address it leads to, and both can be red flags: copy only the button text or only the address, without the brackets. If the address is a red flag, tapping the button counts too.
+     */
     body?: string | null;
   };
   message?: {
@@ -240,9 +243,6 @@ export interface Exercise {
         id?: string | null;
       }[]
     | null;
-  /**
-   * How many wrong taps end the level. Correct taps are free.
-   */
   maxWrongGuesses?: number | null;
   verdict?: ('real' | 'fake') | null;
   /**
@@ -308,6 +308,9 @@ export interface Scenario {
     fromName?: string | null;
     fromAddress?: string | null;
     subject?: string | null;
+    /**
+     * To add a button, put this on a line of its own: [Verify my account](http://lumobank-veilig.com/verify). Inside a sentence, the same thing becomes a link. Players also see the address it leads to, and both can be red flags: copy only the button text or only the address, without the brackets. If the address is a red flag, tapping the button counts too.
+     */
     body?: string | null;
   };
   message?: {
@@ -431,9 +434,6 @@ export interface Scenario {
         id?: string | null;
       }[]
     | null;
-  /**
-   * How many wrong taps end a red-flag step. Correct taps are free.
-   */
   maxWrongGuesses?: number | null;
   /**
    * The last step's question, e.g. "How can Anna check this shop is real before paying?"

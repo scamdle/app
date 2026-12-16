@@ -1,156 +1,179 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import type { Guess, TokenMark } from '@/lib/scoring/textFlags'
+import { MAX_CHECKS, type Guess, type TokenMark } from '@/lib/scoring/textFlags'
 import { tokenize } from '@/lib/scoring/tokenize'
 
 import { Button } from './Button'
 import type { RenderText } from './views'
 
-const WORD_STYLES: Record<TokenMark['state'] | 'idle' | 'checking', string> = {
-  idle: 'cursor-pointer underline decoration-current/60 decoration-dotted decoration-2 underline-offset-4 hover:bg-sun/30 hover:decoration-current',
-  checking: 'bg-mist',
-  found: 'bg-good-soft font-bold text-good',
+const WORD_STYLES: Record<TokenMark['state'] | 'idle' | 'picked', string> = {
+  idle: 'cursor-pointer border-dashed border-current/45 hover:border-current hover:bg-sun/30',
+  picked: 'cursor-pointer border-ink bg-sun font-bold text-ink',
+  found: 'border-good bg-good-soft font-bold text-good',
   // Found in an earlier step: shown, not asked again.
-  known: 'bg-good-soft text-good',
-  wrong: 'bg-bad-soft text-bad line-through decoration-2',
-  missed: 'bg-miss-soft font-bold text-miss outline-2 outline-dashed outline-miss',
+  known: 'border-transparent bg-good-soft text-good',
+  wrong: 'border-bad bg-bad-soft text-bad',
+  missed: 'border-dashed border-miss bg-miss-soft font-bold text-miss',
 }
 
-const ICON = 'size-9 shrink-0'
-
-// Drawn rather than emoji, so it looks the same on every phone.
-function MistakeIcon({ used }: { used: boolean }) {
-  return used ? (
-    <svg className={ICON} viewBox="0 0 32 32">
-      <circle cx="16" cy="16" r="14" fill="#ff5a5f" />
-      <path d="M10.5 10.5l11 11m0-11l-11 11" stroke="white" strokeWidth="3.5" strokeLinecap="round" />
-    </svg>
-  ) : (
-    <svg className={ICON} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.5" opacity="0.55">
-      <circle cx="16" cy="16" r="13.5" />
-    </svg>
-  )
+// The colours in words, for screen readers.
+const STATE_LABELS: Partial<Record<keyof typeof WORD_STYLES, string>> = {
+  found: 'red flag',
+  known: 'red flag, already found',
+  wrong: 'not a red flag',
+  missed: 'red flag you missed',
 }
 
-const keyOf = (segment: string, token: number) => `${segment}:${token}`
+const same = (a: Guess, b: Guess) => a.segment === b.segment && a.token === b.token
 
-// What the server says after each tap. `done` is true once the level is over.
-export type SpotResponse = { found: number; wrong: number; marks: TokenMark[]; done: boolean }
+// A second tap takes a pick back. Shaky hands often tap twice by accident, so a tap on the
+// same piece within this time counts as one.
+const DOUBLE_TAP_MS = 400
 
-// Tap-the-words game, shared by 3-task levels and scenario step 2. The caller draws the
-// content with the `text` renderer and decides what to send to the server.
-export function SpotText<R extends SpotResponse>({ flagCount, maxWrong, check, onDone, children, checkOnStart = false }: {
+// What the server says after each check. `done` is true once the step is over.
+export type SpotResponse = { found: number; checks: number; marks: TokenMark[]; done: boolean }
+
+// Pick the suspicious pieces, then press Check answers, up to MAX_CHECKS times. Shared by
+// 3-task levels and the scenario's red-flag steps. The caller draws the content with the
+// `text` renderer and decides what to send to the server.
+export function SpotText<R extends SpotResponse>({ flagCount, check, onDone, children, checkOnStart = false }: {
   flagCount: number
-  maxWrong: number
-  check: (guesses: Guess[], giveUp: boolean) => Promise<R>
-  onDone: (response: R, guesses: Guess[]) => void
+  check: (checks: Guess[][], giveUp: boolean) => Promise<R>
+  onDone: (response: R, checks: Guess[][]) => void
   children: (text: RenderText) => ReactNode
-  // Ask the server for marks before the first tap, e.g. flags found in an earlier step.
+  // Ask the server for marks before the first check, e.g. flags found in an earlier step.
   checkOnStart?: boolean
 }) {
-  const guesses = useRef<Guess[]>([])
+  const checks = useRef<Guess[][]>([])
+  const lastTap = useRef<{ guess: Guess; time: number } | null>(null)
   const [latest, setLatest] = useState<R | null>(null)
-  const [checking, setChecking] = useState<string[]>([])
+  // Picked but not checked yet, in order, so Undo can take back the newest.
+  const [picked, setPicked] = useState<Guess[]>([])
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const finished = Boolean(latest?.done)
 
-  const send = useCallback(
-    async (giveUp: boolean) => {
-      try {
-        // Server Actions run one at a time and every call replays all guesses, so the newest answer is complete.
-        const sent = [...guesses.current]
-        const response = await check(sent, giveUp)
-        setLatest((current) => (current?.done ? current : response))
-        setChecking([])
-        setError(false)
-        if (response.done) onDone(response, sent)
-      } catch {
-        setChecking([])
-        setError(true)
-      }
-    },
-    [check, onDone],
-  )
+  const send = async (next: Guess[][], giveUp: boolean) => {
+    setBusy(true)
+    try {
+      const response = await check(next, giveUp)
+      // Only now: a check that failed to send isn't used up, and the picks stay.
+      checks.current = next
+      setLatest(response)
+      setPicked([])
+      setError(false)
+      if (response.done) onDone(response, next)
+    } catch {
+      setError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   useEffect(() => {
-    if (checkOnStart) void send(false)
+    if (!checkOnStart) return
+    let open = true
+    // Only marks, so taps made while this loads are kept.
+    check([], false).then(
+      (response) => {
+        if (!open) return
+        setLatest((current) => current ?? response)
+        setPicked((list) => list.filter((g) => !response.marks.some((mark) => same(mark, g))))
+      },
+      () => open && setError(true),
+    )
+    return () => {
+      open = false
+    }
     // Once, when the step opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const marks = new Map((latest?.marks ?? []).map((mark) => [keyOf(mark.segment, mark.token), mark.state]))
+  const markOf = (guess: Guess) => latest?.marks.find((mark) => same(mark, guess))?.state
 
-  const tap = (segment: string, token: number) => {
-    const key = keyOf(segment, token)
-    if (finished || marks.has(key) || checking.includes(key)) return
-    guesses.current.push({ segment, token })
-    setChecking((list) => [...list, key])
-    void send(false)
+  const tap = (guess: Guess, time: number) => {
+    if (finished || busy || markOf(guess)) return
+    const last = lastTap.current
+    lastTap.current = { guess, time }
+    if (last && same(last.guess, guess) && time - last.time < DOUBLE_TAP_MS) return
+    setPicked((list) => (list.some((g) => same(g, guess)) ? list.filter((g) => !same(g, guess)) : [...list, guess]))
   }
 
-  // Inline spans rather than buttons, so a long sentence wraps like normal text and its
-  // highlight follows the lines. Role, tabIndex and keys give them button behaviour.
+  // Each piece is its own box with space around it, so it's easy to hit and hard to hit the
+  // wrong one. Spans rather than buttons, so a long sentence still wraps like text.
   const render: RenderText = (segment, value) =>
     tokenize(value).map((token) => {
       if (token.index === null) return token.text
-      const key = keyOf(segment, token.index)
-      const state = marks.get(key) ?? (checking.includes(key) ? 'checking' : 'idle')
-      const settled = state !== 'idle'
-      const inactive = finished && !settled
+      const guess = { segment, token: token.index }
+      const state = markOf(guess) ?? (picked.some((g) => same(g, guess)) ? 'picked' : 'idle')
+      const locked = finished || (state !== 'idle' && state !== 'picked')
+      const label = STATE_LABELS[state]
       return (
         <span
           key={token.start}
           role="button"
-          tabIndex={inactive ? -1 : 0}
-          aria-pressed={settled}
-          aria-disabled={inactive || undefined}
-          onClick={() => tap(segment, token.index!)}
+          tabIndex={finished && state === 'idle' ? -1 : 0}
+          aria-pressed={state !== 'idle'}
+          aria-disabled={locked || undefined}
+          onClick={(event) => tap(guess, event.timeStamp)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault()
-              tap(segment, token.index!)
+              if (!event.repeat) tap(guess, event.timeStamp)
             }
           }}
-          className={`rounded-md px-1 py-1 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${inactive ? '' : WORD_STYLES[state]}`}
+          className={`my-1.5 mr-2 inline-block min-h-13 max-w-full touch-manipulation rounded-xl border-2 px-3 py-2.5 align-middle leading-snug select-none [overflow-wrap:anywhere] ${
+            finished && state === 'idle' ? 'border-transparent' : WORD_STYLES[state]
+          }`}
         >
           {token.text}
+          {label && <span className="sr-only"> ({label})</span>}
         </span>
       )
     })
 
   const found = latest?.found ?? 0
-  const wrong = latest?.wrong ?? 0
+  const used = latest?.checks ?? 0
+  const toFind = flagCount - found
 
   return (
     <>
-      {/* A circle turns into a cross for each wrong tap. */}
-      <div aria-live="polite" className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xl font-bold">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xl font-bold">
         <span>
           Red flags found: <span className="text-sun">{found}/{flagCount}</span>
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
-            Wrong guesses<span className="sr-only">: {wrong} of {maxWrong}</span>
-          </span>
-          <span aria-hidden="true" className="flex gap-1">
-            {Array.from({ length: maxWrong }, (_, i) => (
-              <MistakeIcon key={i} used={i < wrong} />
-            ))}
-          </span>
+        <span>
+          Checks left: <span className="text-sun">{MAX_CHECKS - used}/{MAX_CHECKS}</span>
         </span>
       </div>
 
       {children(render)}
 
-      {error && <p role="alert" className="mt-3 font-bold text-sun">Something went wrong checking that. Please tap again.</p>}
+      {/* Next to the buttons, because the counts above are off screen on a phone. */}
+      <p aria-live="polite" className="mt-5 text-xl font-bold empty:hidden">
+        {used > 0 && !finished && `Green is right, red is wrong. ${toFind} ${toFind === 1 ? 'red flag' : 'red flags'} still to find, ${MAX_CHECKS - used} ${MAX_CHECKS - used === 1 ? 'check' : 'checks'} left.`}
+      </p>
 
       {!finished && (
-        <Button look="plain" className="mt-5" onClick={() => void send(true)}>
-          I can’t find more
-        </Button>
+        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+          <Button disabled={picked.length === 0 || busy} onClick={() => void send([...checks.current, picked], false)}>
+            {busy ? 'One moment…' : 'Check answers'}
+          </Button>
+          <Button look="plain" disabled={picked.length === 0 || busy} onClick={() => setPicked((list) => list.slice(0, -1))}>
+            Undo last tap
+          </Button>
+          {/* Hidden while something is picked, so picks are never thrown away by accident. */}
+          {picked.length === 0 && (
+            <Button look="plain" disabled={busy} onClick={() => void send(checks.current, true)}>
+              I can’t find more
+            </Button>
+          )}
+        </div>
       )}
+
+      {error && <p role="alert" className="mt-3 font-bold text-sun">Something went wrong. Please try again.</p>}
     </>
   )
 }

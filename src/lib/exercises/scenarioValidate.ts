@@ -21,7 +21,7 @@ export function scenarioProblems(data: Row): ExerciseProblem[] {
 
   need('description', data.description, 'Describe the situation for the player.')
 
-  if (medium === 'email') emailProblems(group('email'), need)
+  if (medium === 'email') emailProblems(group('email'), list)
   if (medium === 'message') messageProblems(group('message'), list)
   if (medium === 'ad') {
     for (const [field, label] of [

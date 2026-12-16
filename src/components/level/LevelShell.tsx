@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useId, useState } from 'react'
 
-import { guessWord } from '@/app/(frontend)/level/[id]/actions'
+import { checkWords } from '@/app/(frontend)/level/[id]/actions'
 import type { LevelResult, Playable } from '@/lib/exercises/types'
 import type { Guess } from '@/lib/scoring/textFlags'
 import { saveBestStars } from '@/lib/progress'
@@ -41,9 +41,9 @@ export function LevelShell({ exercise, day }: { exercise: Playable; day: string 
     [day, exercise.id],
   )
 
-  const checkWords = useCallback(
-    (guesses: Guess[], giveUp: boolean) =>
-      guessWord(exercise.id, guesses, giveUp).then((response) => ({ ...response, done: Boolean(response.result) })),
+  const check = useCallback(
+    (checks: Guess[][], giveUp: boolean) =>
+      checkWords(exercise.id, checks, giveUp).then((response) => ({ ...response, done: Boolean(response.result) })),
     [exercise.id],
   )
 
@@ -60,7 +60,7 @@ export function LevelShell({ exercise, day }: { exercise: Playable; day: string 
       <p className="mb-5">{howToPlay(exercise)}</p>
 
       {exercise.format === 'spot-text' && (
-        <SpotText flagCount={exercise.flagCount} maxWrong={exercise.maxWrong} check={checkWords} onDone={(response) => finish(response.result!)}>
+        <SpotText flagCount={exercise.flagCount} check={check} onDone={(response) => finish(response.result!)}>
           {(text) => {
             const { content } = exercise
             if (content.kind === 'email') return <EmailView email={content} text={text} />

@@ -35,10 +35,9 @@ export function toPlayable(e: Exercise): Playable | null {
   if (e.format === 'spot-red-flags') {
     const flagCount = e.flags?.length ?? 0
     if (flagCount === 0) return null
-    const maxWrong = e.maxWrongGuesses ?? 3
-    if (e.medium === 'email') return { ...base, format: 'spot-text', content: toEmail(e), flagCount, maxWrong }
-    if (e.medium === 'message') return { ...base, format: 'spot-text', content: toMessage(e), flagCount, maxWrong }
-    if (e.medium === 'link') return { ...base, format: 'spot-text', content: toLink(e), flagCount, maxWrong }
+    if (e.medium === 'email') return { ...base, format: 'spot-text', content: toEmail(e), flagCount }
+    if (e.medium === 'message') return { ...base, format: 'spot-text', content: toMessage(e), flagCount }
+    if (e.medium === 'link') return { ...base, format: 'spot-text', content: toLink(e), flagCount }
     return null
   }
 

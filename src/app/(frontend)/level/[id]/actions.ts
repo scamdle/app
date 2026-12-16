@@ -4,16 +4,13 @@ import { loadExercise } from '@/lib/exercises/load'
 import { textSegments } from '@/lib/exercises/segments'
 import type { GuessResponse, LevelResult, OptionsResponse, ResultItem, VerdictResponse } from '@/lib/exercises/types'
 import { optionStars, verdictStars } from '@/lib/scoring/choices'
-import { scoreTextFlags, type Guess } from '@/lib/scoring/textFlags'
+import { isChecks, scoreTextFlags, type Guess } from '@/lib/scoring/textFlags'
 import type { Exercise } from '@/payload-types'
 
 // These run on the server and anyone can call them, so inputs are checked and answers
-// leave only with the final results. Nothing is saved: the client resends its guesses.
+// leave only with the final results. Nothing is saved: the client resends its checks.
 
 const LIMIT = 500
-
-const isGuess = (g: unknown): g is Guess =>
-  typeof g === 'object' && g !== null && typeof (g as Guess).segment === 'string' && Number.isInteger((g as Guess).token)
 
 async function load(id: unknown, check: (e: Exercise) => boolean): Promise<Exercise> {
   const exercise = await loadExercise(id)
@@ -27,24 +24,21 @@ const finish = (stars: LevelResult['stars'], items: ResultItem[], e: Exercise): 
   explanation: e.explanation ?? null,
 })
 
-export async function guessWord(id: number, guesses: Guess[], giveUp = false): Promise<GuessResponse> {
-  if (!Array.isArray(guesses) || guesses.length > LIMIT || !guesses.every(isGuess)) throw new Error('Invalid guesses')
+export async function checkWords(id: number, checks: Guess[][], giveUp = false): Promise<GuessResponse> {
+  if (!isChecks(checks)) throw new Error('Invalid picks')
   const e = await load(id, (x) => x.format === 'spot-red-flags')
   const flags = e.flags ?? []
-  const maxWrong = e.maxWrongGuesses ?? 3
   const score = scoreTextFlags({
     segments: textSegments(e),
     flags: flags.map((flag) => flag.text),
-    guesses,
-    maxWrong,
+    checks,
     giveUp: giveUp === true,
   })
 
   return {
     found: score.found.length,
     total: flags.length,
-    wrong: score.wrong.length,
-    maxWrong,
+    checks: score.checks,
     marks: score.marks,
     result: score.finished
       ? finish(

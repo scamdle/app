@@ -9,7 +9,7 @@ const FEEDS = {
   instagram: { name: 'Instagram', button: 'bg-[#0095f6] text-white', accent: 'bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7]' },
 } as const
 
-const tight = (text: RenderText) => (text === plainText ? '' : 'leading-12')
+const tight = (text: RenderText) => (text === plainText ? '' : 'leading-8')
 
 export function AdView({ ad, text = plainText }: { ad: PlayableAd; text?: RenderText }) {
   const feed = FEEDS[ad.platform]
@@ -50,7 +50,7 @@ export function SearchView({ search, text = plainText }: { search: PlayableSearc
         <span className={`block font-mono text-lg [overflow-wrap:anywhere] text-navy-soft ${tight(text)}`}>
           {text === plainText ? <BreakableUrl url={search.displayUrl} /> : text('search.displayUrl', search.displayUrl)}
         </span>
-        <h2 className={`mt-1 text-2xl font-bold text-[#1a0dab] underline-offset-4 break-words ${text === plainText ? 'leading-snug underline' : 'leading-12'}`}>
+        <h2 className={`mt-1 text-2xl font-bold text-[#1a0dab] underline-offset-4 break-words ${text === plainText ? 'leading-snug underline' : 'leading-8'}`}>
           {text('search.title', search.title)}
         </h2>
         <p className={`mt-1 break-words ${lines(text)}`}>{text('search.snippet', search.snippet)}</p>
@@ -70,7 +70,7 @@ export function LandingView({ landing, text = plainText }: { landing: PlayableLa
       </div>
       <div className="p-5 sm:p-7">
         {landing.siteName && <p className={`text-xl font-bold text-navy-soft ${tight(text)}`}>{text('landing.siteName', landing.siteName)}</p>}
-        <h2 className={`mt-2 font-display text-3xl font-extrabold break-words ${text === plainText ? 'leading-tight' : 'leading-12'}`}>
+        <h2 className={`mt-2 font-display text-3xl font-extrabold break-words ${text === plainText ? 'leading-tight' : 'leading-8'}`}>
           {text('landing.headline', landing.headline)}
         </h2>
         {landing.body && <div className={`mt-3 break-words whitespace-pre-wrap ${lines(text)}`}>{text('landing.body', landing.body)}</div>}

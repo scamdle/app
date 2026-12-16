@@ -100,11 +100,12 @@ export const Exercises: CollectionConfig = {
       ],
     },
     {
+      // Not used since players get a fixed number of checks (MAX_CHECKS). Kept so old data isn't dropped.
       name: 'maxWrongGuesses',
       type: 'number',
       min: 1,
       defaultValue: 3,
-      admin: { condition: isText, description: 'How many wrong taps end the level. Correct taps are free.' },
+      admin: { hidden: true },
     },
     {
       name: 'verdict',

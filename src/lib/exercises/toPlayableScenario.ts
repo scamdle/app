@@ -56,10 +56,9 @@ const toCheck = (s: Scenario): PlayableCheck | null =>
 // One red-flag step per part that has flags. A part without flags (e.g. a fake shop's
 // page that looks fine) is skipped. Shared with the server, which scores the same steps.
 export function scenarioFlagSteps(s: Scenario): ScenarioFlagStep[] {
-  const maxWrong = s.maxWrongGuesses ?? 3
   return SCENARIO_PARTS.flatMap((part) => {
     const flagCount = (s.flags ?? []).filter((flag) => flagPart(s, flag.text) === part).length
-    return flagCount > 0 ? [{ part, flagCount, maxWrong }] : []
+    return flagCount > 0 ? [{ part, flagCount }] : []
   })
 }
 

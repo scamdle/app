@@ -30,6 +30,12 @@ describe('exerciseProblems', () => {
     ).toEqual(['flags.0.text'])
   })
 
+  it('rejects a link in the body with a typing mistake', () => {
+    const data = { description: 'd', format: 'spot-red-flags', medium: 'email', flags: [{ text: 'Pay within', reason: 'r' }] }
+    expect(paths({ ...data, email: { ...email, body: 'Pay within 24 hours\n[Pay](http://bad.example)' } })).toEqual([])
+    expect(paths({ ...data, email: { ...email, body: 'Pay within 24 hours\n[Pay] (http://bad.example)' } })).toEqual(['email.body'])
+  })
+
   it('rejects a format and medium that do not go together', () => {
     expect(paths({ description: 'd', format: 'real-or-fake', medium: 'email' })).toEqual(['medium'])
     expect(paths({ description: 'd', format: 'what-next', medium: 'link' })).toEqual(['medium'])

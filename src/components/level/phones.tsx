@@ -8,7 +8,7 @@ import { plainText, type RenderText } from './views'
 // decoration: it can't be tapped, and screen readers skip it.
 
 const isNumber = (sender: string) => /^\+?[\d\s()-]{5,}$/.test(sender.trim())
-const tight = (text: RenderText) => (text === plainText ? 'leading-snug' : 'leading-12')
+const tight = (text: RenderText) => (text === plainText ? 'leading-snug' : 'leading-8')
 
 // Phones colour web addresses and phone numbers by themselves. Drawn, not real links.
 const LINKS = /(https?:\/\/\S+|www\.\S+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?|\+?\d[\d ]{6,}\d)/gi

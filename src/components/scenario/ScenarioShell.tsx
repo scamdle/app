@@ -7,8 +7,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import {
   answerScenarioChoices,
+  checkScenarioFlags,
   finishScenario,
-  guessScenarioFlags,
 } from '@/app/(frontend)/scenario/[id]/actions'
 import type {
   PlayableScenario,
@@ -20,7 +20,7 @@ import type {
 } from '@/lib/exercises/types'
 import type { FeedbackForm as FeedbackFormData } from '@/lib/feedback'
 import { feedbackGiven, saveBestScore } from '@/lib/progress'
-import type { Guess } from '@/lib/scoring/textFlags'
+import { MAX_CHECKS, type Guess } from '@/lib/scoring/textFlags'
 
 import { Button } from '../level/Button'
 import { ChoiceList } from '../level/ChoiceList'
@@ -67,7 +67,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
   const [result, setResult] = useState<ScenarioStepResult | null>(null)
   const [summary, setSummary] = useState<ScenarioSummary | null>(null)
   const [busy, setBusy] = useState(false)
-  const answers = useRef<ScenarioAnswers>({ wantsTicked: [], guesses: { content: [], landing: [], check: [] }, nextTicked: [] })
+  const answers = useRef<ScenarioAnswers>({ wantsTicked: [], checks: { content: [], landing: [], check: [] }, nextTicked: [] })
 
   const hasPage = scenario.landing !== null
   const steps: Step[] = [
@@ -89,8 +89,8 @@ export function ScenarioShell({ scenario, day, feedback }: {
   }
 
   const part = step.kind === 'flags' ? step.flags.part : 'content'
-  const checkWords = (guesses: Guess[], giveUp: boolean) =>
-    guessScenarioFlags(scenario.id, part, guesses, giveUp).then((response) => ({ ...response, done: Boolean(response.step) }))
+  const checkWords = (checks: Guess[][], giveUp: boolean) =>
+    checkScenarioFlags(scenario.id, part, checks, giveUp).then((response) => ({ ...response, done: Boolean(response.step) }))
 
   const goNext = () => {
     setResult(null)
@@ -119,7 +119,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
       : step.kind === 'next'
         ? scenario.nextPrompt
         : `Find ${plural(step.flags.flagCount, 'red flag', 'red flags')}.`
-  const detail = step.kind === 'flags' ? 'Tap anything that looks suspicious.' : null
+  const detail = step.kind === 'flags' ? `Tap everything that looks suspicious, then press Check answers. You have ${MAX_CHECKS} checks.` : null
 
   const continueButton = (
     <Button className="mt-6 w-full sm:w-auto" onClick={() => void (isLast ? busy || finish() : goNext())}>
@@ -184,11 +184,10 @@ export function ScenarioShell({ scenario, day, feedback }: {
         <div key={stepIndex}>
           <SpotText
             flagCount={step.flags.flagCount}
-            maxWrong={step.flags.maxWrong}
             check={checkWords}
             checkOnStart
-            onDone={(response, guesses) => {
-              answers.current.guesses[part] = guesses
+            onDone={(response, checks) => {
+              answers.current.checks[part] = checks
               setResult(response.step)
             }}
           >

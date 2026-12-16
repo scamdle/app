@@ -1,3 +1,5 @@
+import { emailParts, emailTextId, emailUrlId } from './emailBody'
+
 type Text = string | null | undefined
 
 type TextContent = {
@@ -22,7 +24,10 @@ export function textSegments(exercise: TextContent): Record<string, string> {
     segments['email.fromName'] = exercise.email?.fromName
     segments['email.fromAddress'] = exercise.email?.fromAddress
     segments['email.subject'] = exercise.email?.subject
-    segments['email.body'] = exercise.email?.body
+    emailParts(exercise.email?.body ?? '').forEach((part, i) => {
+      segments[emailTextId(i)] = part.text
+      if (part.kind !== 'text') segments[emailUrlId(i)] = part.url
+    })
   }
   if (exercise.medium === 'message') {
     segments['message.sender'] = exercise.message?.sender

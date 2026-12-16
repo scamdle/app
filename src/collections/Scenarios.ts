@@ -178,11 +178,12 @@ export const Scenarios: CollectionConfig = {
       ],
     },
     {
+      // Not used since players get a fixed number of checks (MAX_CHECKS). Kept so old data isn't dropped.
       name: 'maxWrongGuesses',
       type: 'number',
       min: 1,
       defaultValue: 3,
-      admin: { description: 'How many wrong taps end a red-flag step. Correct taps are free.' },
+      admin: { hidden: true },
     },
 
     // Last step

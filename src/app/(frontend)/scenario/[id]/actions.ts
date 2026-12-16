@@ -17,7 +17,7 @@ import type {
   ScenarioSummary,
 } from '@/lib/exercises/types'
 import { choicePoints, flagPoints, scenarioPercent } from '@/lib/scoring/scenario'
-import { scoreTextFlags, type Guess } from '@/lib/scoring/textFlags'
+import { isChecks, scoreTextFlags, type Guess } from '@/lib/scoring/textFlags'
 import { DEFAULT_REGION } from '@/lib/regions'
 import { getGameSettings } from '@/lib/settings'
 import type { Scenario } from '@/payload-types'
@@ -27,10 +27,7 @@ import type { Scenario } from '@/payload-types'
 
 const LIMIT = 500
 
-const isGuess = (g: unknown): g is Guess =>
-  typeof g === 'object' && g !== null && typeof (g as Guess).segment === 'string' && Number.isInteger((g as Guess).token)
 const isTicks = (t: unknown): t is number[] => Array.isArray(t) && t.length <= LIMIT && t.every(Number.isInteger)
-const isGuesses = (g: unknown): g is Guess[] => Array.isArray(g) && g.length <= LIMIT && g.every(isGuess)
 
 async function load(id: unknown): Promise<Scenario> {
   const scenario = await loadScenario(id)
@@ -43,20 +40,19 @@ const isPart = (p: unknown): p is ScenarioPart => SCENARIO_PARTS.includes(p as S
 // Red flags of one part: the message, ad or result itself, the page, or the reviews.
 const partFlags = (s: Scenario, part: ScenarioPart) => (s.flags ?? []).filter((f) => flagPart(s, f.text) === part)
 
-function flagStep(s: Scenario, part: ScenarioPart, guesses: Guess[], giveUp: boolean) {
+function flagStep(s: Scenario, part: ScenarioPart, checks: Guess[][], giveUp: boolean) {
   const flags = partFlags(s, part)
-  const maxWrong = s.maxWrongGuesses ?? 3
   const known = knownFlags(s, (s.flags ?? []).map((f) => f.text), part)
-  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), known, guesses, maxWrong, giveUp })
+  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), known, checks, giveUp })
   const step: ScenarioStepResult = {
-    points: flagPoints(score.found.length, flags.length, score.wrong.length),
+    points: flagPoints(score.found.length, flags.length, score.wrong.length, score.checks),
     items: [
       ...score.found.map((i): ResultItem => ({ kind: 'good', label: flags[i].text, reason: flags[i].reason })),
       ...score.missed.map((i): ResultItem => ({ kind: 'missed', label: flags[i].text, reason: flags[i].reason })),
       ...score.wrong.map((word): ResultItem => ({ kind: 'bad', label: word, reason: null })),
     ],
   }
-  return { score, step, flags, maxWrong }
+  return { score, step, flags }
 }
 
 type Option = { text: string; isCorrect?: boolean | null; explanation?: string | null }
@@ -88,16 +84,15 @@ function choiceStep(options: Option[], ticked: number[]) {
 }
 
 // Red flags, one part at a time.
-export async function guessScenarioFlags(id: number, part: ScenarioPart, guesses: Guess[], giveUp = false): Promise<ScenarioGuessResponse> {
-  if (!isPart(part) || !isGuesses(guesses)) throw new Error('Invalid guesses')
+export async function checkScenarioFlags(id: number, part: ScenarioPart, checks: Guess[][], giveUp = false): Promise<ScenarioGuessResponse> {
+  if (!isPart(part) || !isChecks(checks)) throw new Error('Invalid picks')
   const s = await load(id)
-  const { score, step, flags, maxWrong } = flagStep(s, part, guesses, giveUp === true)
+  const { score, step, flags } = flagStep(s, part, checks, giveUp === true)
   if (flags.length === 0) throw new Error('This part has no red flags')
   return {
     found: score.found.length,
     total: flags.length,
-    wrong: score.wrong.length,
-    maxWrong,
+    checks: score.checks,
     marks: score.marks,
     step: score.finished ? step : null,
   }
@@ -120,7 +115,7 @@ async function score(s: Scenario, answers: ScenarioAnswers): Promise<ScenarioSum
     ...(s.wants?.length ? [{ name: 'What it wants', points: choiceStep(wantOptions(s), answers.wantsTicked).step.points }] : []),
     ...scenarioFlagSteps(s).map(({ part }) => ({
       name: part === 'content' ? first : STEP_NAMES[part],
-      points: flagStep(s, part, answers.guesses[part], true).step.points,
+      points: flagStep(s, part, answers.checks[part], true).step.points,
     })),
     { name: 'What to do next', points: choiceStep(s.nextOptions ?? [], answers.nextTicked).step.points },
   ]
@@ -138,9 +133,9 @@ const isAnswers = (a: unknown): a is ScenarioAnswers => {
     typeof x === 'object' &&
     x !== null &&
     isTicks(x.wantsTicked) &&
-    typeof x.guesses === 'object' &&
-    x.guesses !== null &&
-    SCENARIO_PARTS.every((part) => isGuesses(x.guesses[part])) &&
+    typeof x.checks === 'object' &&
+    x.checks !== null &&
+    SCENARIO_PARTS.every((part) => isChecks(x.checks[part])) &&
     isTicks(x.nextTicked)
   )
 }
