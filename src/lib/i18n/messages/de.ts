@@ -220,7 +220,7 @@ export const de: Messages = {
         'search-jump': 'Klar, wie ich vom Suchergebnis zur Website gekommen bin',
         none: 'Nichts ist besonders aufgefallen',
       },
-      'hardest-step': { none: 'Keiner, alle waren in Ordnung', wants: 'Was will es?', flags: 'Die Warnzeichen finden', next: 'Was jetzt zu tun ist' },
+      'hardest-step': { none: 'Keiner, alle waren in Ordnung', wants: 'SChritt 1: Was will der Scam?', flags: 'Schritt 2: Die Warnzeichen finden', next: 'Schritt 3: Wie man weiter vorgehen soll' },
       'why-hard': {
         unclear: 'Die Frage war unklar',
         'more-than-one': 'Ich wusste nicht, dass ich mehr als eine Antwort ankreuzen kann',
