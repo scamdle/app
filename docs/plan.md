@@ -173,7 +173,7 @@ Everyone gets the same three exercises per calendar day. The server picks them i
 
 **The day boundary.** "Today" is the user's local date. Portugal is UTC+0 and Estonia UTC+2, so the browser sends its local date and the server returns that day's set.
 
-**Regions.** Countries have their own scams, so an exercise isn't just a translation: editors choose its region (All regions, Estonia, Netherlands, Germany, Portugal or Belgium), and each region gets its own daily set. The prototype is English only and everyone plays All regions. A region picker or automatic detection comes later.
+**Regions.** Countries have their own scams, so an exercise isn't just a translation: editors choose its region (All regions, Estonia, Netherlands, Germany, Portugal, Belgium (Dutch) or Belgium (French)), and each region gets its own daily set. The prototype is English only and everyone plays All regions. A region picker or automatic detection comes later.
 
 **Playing and scoring**
 
@@ -449,7 +449,7 @@ The biggest risk is not the code. It's making 45 good exercises in five language
 
 - [ ] What is the exact final deadline and presentation date? Are there course milestones before it?
 - [ ] Which documents does the course want handed in (report, process documentation, user test results)?
-- [ ] Does Hendrik's family read Dutch or French? That decides the Belgian translation.
+- [x] Belgian translation: Dutch first. Belgium (Dutch) and Belgium (French) are separate regions, so French can be added later.
 - [ ] The product name and domain. "Scam Trainer" is a working title, and the GitHub organisation is called "scamdle".
 - [ ] Does the teacher need access to the GitHub board and the repository?
 - [ ] Do we need the school's or an ethics board's approval to run tests with older people?

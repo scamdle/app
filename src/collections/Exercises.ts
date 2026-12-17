@@ -2,7 +2,7 @@ import { ValidationError, type CollectionConfig } from 'payload'
 
 import { editorsOnly, emailGroup, explanationField, messageGroup, statusField } from '@/collections/shared/fields'
 import { FORMAT_MEDIA, FORMATS, MEDIA, type Format } from '@/lib/exercises/options'
-import { exerciseProblems } from '@/lib/exercises/validate'
+import { exerciseProblems, toFieldErrors } from '@/lib/exercises/validate'
 import { DEFAULT_REGION, REGIONS } from '@/lib/regions'
 
 const isText = (data: Record<string, unknown>) => data?.format === 'spot-red-flags'
@@ -28,7 +28,7 @@ export const Exercises: CollectionConfig = {
         const merged = { ...originalDoc, ...data }
         if (merged.status === 'published') {
           const errors = exerciseProblems(merged)
-          if (errors.length > 0) throw new ValidationError({ collection: 'exercises', errors })
+          if (errors.length > 0) throw new ValidationError({ collection: 'exercises', errors: toFieldErrors(errors) })
         }
         return data
       },

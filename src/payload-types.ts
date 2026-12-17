@@ -200,7 +200,7 @@ export interface Exercise {
   /**
    * Which players get this exercise.
    */
-  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be';
+  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr';
   email?: {
     fromName?: string | null;
     fromAddress?: string | null;
@@ -303,7 +303,7 @@ export interface Scenario {
    */
   description?: string | null;
   medium: 'email' | 'message' | 'ad' | 'search';
-  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be';
+  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr';
   email?: {
     fromName?: string | null;
     fromAddress?: string | null;
@@ -394,7 +394,7 @@ export interface Scenario {
     buttonText?: string | null;
   };
   /**
-   * For fake shops whose page looks fine: what Anna finds when she searches for reviews. Drawn as a review site, with its own step. Leave empty to skip.
+   * For fake shops whose page looks fine: what Anna finds when she searches for reviews. Drawn as a review site, with its own step. The step needs at least one red flag that only appears here, e.g. "never arrived": add it under Red flags below. Leave empty to skip.
    */
   check?: {
     /**
@@ -402,7 +402,7 @@ export interface Scenario {
      */
     query?: string | null;
     /**
-     * The shop being reviewed, e.g. nordic-shoes-outlet.shop
+     * The shop being reviewed, shown as "Reviews of ...". A name or an address, e.g. nordic-shoes-outlet.shop
      */
     site?: string | null;
     /**
@@ -497,7 +497,7 @@ export interface Scenario {
 export interface DailySet {
   id: number;
   date: string;
-  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be';
+  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr';
   /**
    * For 3-task mode: exactly 3.
    */
@@ -518,7 +518,7 @@ export interface DailySet {
 export interface Feedback {
   id: number;
   day: string;
-  region?: ('all' | 'ee' | 'nl' | 'de' | 'pt' | 'be') | null;
+  region?: ('all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr') | null;
   scenario?: (number | null) | Scenario;
   /**
    * Score on the scenario, worked out by the server.

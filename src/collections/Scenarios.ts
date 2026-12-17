@@ -3,6 +3,7 @@ import { ValidationError, type ArrayField, type CollectionConfig } from 'payload
 import { editorsOnly, emailGroup, explanationField, messageGroup, statusField } from '@/collections/shared/fields'
 import { AD_PLATFORMS, SCENARIO_MEDIA, SCENARIO_WANTS } from '@/lib/exercises/options'
 import { scenarioProblems } from '@/lib/exercises/scenarioValidate'
+import { toFieldErrors } from '@/lib/exercises/validate'
 import { DEFAULT_REGION, REGIONS } from '@/lib/regions'
 
 type Data = Record<string, unknown>
@@ -39,7 +40,7 @@ export const Scenarios: CollectionConfig = {
         const merged = { ...originalDoc, ...data }
         if (merged.status === 'published') {
           const errors = scenarioProblems(merged)
-          if (errors.length > 0) throw new ValidationError({ collection: 'scenarios', errors })
+          if (errors.length > 0) throw new ValidationError({ collection: 'scenarios', errors: toFieldErrors(errors) })
         }
         return data
       },
@@ -126,14 +127,14 @@ export const Scenarios: CollectionConfig = {
       label: 'Anna checks the reviews (optional)',
       admin: {
         description:
-          'For fake shops whose page looks fine: what Anna finds when she searches for reviews. Drawn as a review site, with its own step. Leave empty to skip.',
+          'For fake shops whose page looks fine: what Anna finds when she searches for reviews. Drawn as a review site, with its own step. The step needs at least one red flag that only appears here, e.g. "never arrived": add it under Red flags below. Leave empty to skip.',
       },
       fields: [
         {
           type: 'row',
           fields: [
             { name: 'query', type: 'text', admin: { description: 'What Anna searched, e.g. nordic shoes outlet reviews' } },
-            { name: 'site', type: 'text', admin: { description: 'The shop being reviewed, e.g. nordic-shoes-outlet.shop' } },
+            { name: 'site', type: 'text', admin: { description: 'The shop being reviewed, shown as "Reviews of ...". A name or an address, e.g. nordic-shoes-outlet.shop' } },
           ],
         },
         { name: 'rating', type: 'text', admin: { description: 'Starts with the score, e.g. "1.4 out of 5 from 212 reviews". The stars are drawn from the first number.' } },

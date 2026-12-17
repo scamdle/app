@@ -7,6 +7,7 @@ import * as migration_20261123_144458_show_all_scenarios from './20261123_144458
 import * as migration_20261123_150103_page_why_real from './20261123_150103_page_why_real';
 import * as migration_20261125_110813_scam_only from './20261125_110813_scam_only';
 import * as migration_20261129_202605_feedback_choices from './20261129_202605_feedback_choices';
+import * as migration_20261217_002844_belgium_regions from './20261217_002844_belgium_regions';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261129_202605_feedback_choices.up,
     down: migration_20261129_202605_feedback_choices.down,
-    name: '20261129_202605_feedback_choices'
+    name: '20261129_202605_feedback_choices',
+  },
+  {
+    up: migration_20261217_002844_belgium_regions.up,
+    down: migration_20261217_002844_belgium_regions.down,
+    name: '20261217_002844_belgium_regions'
   },
 ];

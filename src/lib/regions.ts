@@ -5,7 +5,9 @@ export const REGIONS = [
   { label: 'Netherlands', value: 'nl' },
   { label: 'Germany', value: 'de' },
   { label: 'Portugal', value: 'pt' },
-  { label: 'Belgium', value: 'be' },
+  // Two languages, so two regions. 'be' was all of Belgium before and is now the Dutch one.
+  { label: 'Belgium (Dutch)', value: 'be' },
+  { label: 'Belgium (French)', value: 'be-fr' },
 ] as const
 
 export type Region = (typeof REGIONS)[number]['value']

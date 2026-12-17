@@ -11,6 +11,11 @@ export const rows = (value: unknown) => (Array.isArray(value) ? (value as Row[])
 const labelOf = (list: readonly { label: string; value: string }[], value: unknown) =>
   list.find((item) => item.value === value)?.label ?? String(value)
 
+// Payload's pop-up names the fields by `label` and only falls back to the path ("check"), so
+// the reason goes in there too. Otherwise editors see that saving failed, but not why.
+// Without commas, because the pop-up splits its text into bullets there.
+export const toFieldErrors = (problems: ExerciseProblem[]) => problems.map((problem) => ({ ...problem, label: problem.message.replaceAll(', ', ' ') }))
+
 // Collects problems; shared by the exercise and scenario publish checks.
 export function problemList() {
   const problems: ExerciseProblem[] = []
