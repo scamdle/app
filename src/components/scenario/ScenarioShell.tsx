@@ -124,8 +124,9 @@ export function ScenarioShell({ scenario, day, feedback, round }: {
         : count(t.spot.find, step.flags.flagCount)
   const detail = step.kind === 'flags' ? fmt(t.spot.how, { n: MAX_CHECKS }) : null
 
+  // Right under the tick boxes, where Check just was, however long the message next to it is.
   const continueButton = (
-    <Button className="mt-6 w-full sm:w-auto" onClick={() => void (isLast ? busy || finish() : goNext())}>
+    <Button className="mt-4 w-full" onClick={() => void (isLast ? busy || finish() : goNext())}>
       {isLast ? (busy ? t.common.wait : t.scenario.seeScore) : fmt(t.scenario.toStep, { n: stepIndex + 2 })}
     </Button>
   )
@@ -138,8 +139,9 @@ export function ScenarioShell({ scenario, day, feedback, round }: {
           screen shows what to do instead: older players need the instruction to stand out. */}
       <h1 className="sr-only">{scenario.title}</h1>
       <header className="mb-3 flex min-h-12 items-center justify-between gap-4 text-base">
-        {/* While the form is required, the way home is through it. */}
-        {!(feedback?.required && askFeedback && (phase === 'summary' || phase === 'feedback')) ? (
+        {/* While the form is required, the score page leads to it. Inside the form people can
+            always leave: the privacy notice promises they can stop at any time. */}
+        {!(feedback?.required && askFeedback && phase === 'summary') ? (
           <Link href="/" className="inline-flex min-h-12 items-center rounded-lg pr-1 font-bold whitespace-nowrap underline underline-offset-4">
             ← {t.common.home}
           </Link>
@@ -169,17 +171,19 @@ export function ScenarioShell({ scenario, day, feedback, round }: {
         <div key={stepIndex}>
           <div className="grid items-start gap-5 md:grid-cols-2">
             <ScenarioContentView scenario={scenario} />
-            <ChoiceList
-              options={scenario.wantOptions.map((want) => t.scenario.wantOptions[want])}
-              submit={async (ticked) => {
-                const response = await answerScenarioChoices(scenario.id, 'wants', ticked)
-                answers.current.wantsTicked = ticked
-                setResult(response.step)
-                return { correct: response.correct, reasons: response.step.items.map((item) => item.reason) }
-              }}
-            />
+            <div>
+              <ChoiceList
+                options={scenario.wantOptions.map((want) => t.scenario.wantOptions[want])}
+                submit={async (ticked) => {
+                  const response = await answerScenarioChoices(scenario.id, 'wants', ticked)
+                  answers.current.wantsTicked = ticked
+                  setResult(response.step)
+                  return { correct: response.correct, reasons: response.step.items.map((item) => item.reason) }
+                }}
+              />
+              {result && continueButton}
+            </div>
           </div>
-          {result && continueButton}
         </div>
       )}
 
@@ -213,17 +217,19 @@ export function ScenarioShell({ scenario, day, feedback, round }: {
           <div className="grid items-start gap-5 md:grid-cols-2">
             {/* Anna is on the page by now, so ads and results show only that. */}
             <ScenarioContentView scenario={scenario} part={hasPage ? 'landing' : 'content'} intro={hasPage ? t.scenario.onPage : undefined} />
-            <ChoiceList
-              options={scenario.nextOptions}
-              submit={async (ticked) => {
-                const response = await answerScenarioChoices(scenario.id, 'next', ticked)
-                answers.current.nextTicked = ticked
-                setResult(response.step)
-                return { correct: response.correct, reasons: response.step.items.map((item) => item.reason) }
-              }}
-            />
+            <div>
+              <ChoiceList
+                options={scenario.nextOptions}
+                submit={async (ticked) => {
+                  const response = await answerScenarioChoices(scenario.id, 'next', ticked)
+                  answers.current.nextTicked = ticked
+                  setResult(response.step)
+                  return { correct: response.correct, reasons: response.step.items.map((item) => item.reason) }
+                }}
+              />
+              {result && continueButton}
+            </div>
           </div>
-          {result && continueButton}
         </div>
       )}
 

@@ -97,7 +97,7 @@ export function ChoiceList({ heading, options, submit }: {
         </div>
       </fieldset>
       {checked && (
-        <p ref={summary} tabIndex={-1} className="mt-4 text-xl font-bold">
+        <p ref={summary} tabIndex={-1} className="mt-4 text-xl font-bold outline-none">
           {count(t.choices.found, total, { right: rightTicks })}
           {wrongTicks > 0 && `, ${count(t.choices.wrongTicks, wrongTicks)}`}.
         </p>

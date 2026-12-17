@@ -32,7 +32,7 @@ export type Question = {
   alone?: string
   // Options that depend on an earlier answer. Without a match the question is left out.
   optionsBy?: { key: string; options: Record<string, string[]> }
-  // Left out when the earlier question has this answer.
+  // Left out when the earlier question has this answer, or was skipped.
   hideIf?: { key: string; is: string }
 }
 
@@ -99,7 +99,7 @@ export const FINAL_QUESTIONS: Question[] = [
 // The questions to ask given the answers so far, with their options filled in.
 export function visibleQuestions(questions: Question[], answers: Answers): Question[] {
   return questions.flatMap((question) => {
-    if (question.hideIf && answers[question.hideIf.key] === question.hideIf.is) return []
+    if (question.hideIf && [undefined, question.hideIf.is].includes(answers[question.hideIf.key] as string | undefined)) return []
     if (!question.optionsBy) return [question]
     const options = question.optionsBy.options[String(answers[question.optionsBy.key])]
     return options ? [{ ...question, options }] : []
@@ -140,8 +140,9 @@ export type FeedbackInput = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// Returns the answers to save, or null when something doesn't add up. Answers to questions
-// that ended up hidden (changed their mind on an earlier one) are dropped.
+// Returns the answers to save, or null when something doesn't add up. Players can skip any
+// question, so missing answers are fine and simply aren't saved. Answers to questions that
+// ended up hidden (changed their mind on an earlier one) are dropped.
 export function cleanAnswers(questions: Question[], answers: unknown): Answers | null {
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return null
   const given = answers as Answers
@@ -149,6 +150,7 @@ export function cleanAnswers(questions: Question[], answers: unknown): Answers |
   const clean: Answers = {}
   for (const question of visibleQuestions(questions, given)) {
     const answer = given[question.key]
+    if (answer === undefined) continue
     if (!isAnswered(question, answer)) return null
     if (question.type !== 'comment') clean[question.key] = answer
     else if (typeof answer === 'string' && answer.trim()) clean[question.key] = answer.trim()

@@ -29,9 +29,16 @@ describe('daily questions', () => {
     expect(keys(answers)).not.toContain('why-hard')
     const flags = { ...answers, 'hardest-step': 'flags' }
     expect(keys(flags)).toContain('why-hard')
-    expect(cleanAnswers(daily, flags)).toBeNull()
+    expect(cleanAnswers(daily, flags)).toEqual(flags)
     expect(cleanAnswers(daily, { ...flags, 'why-hard': ['accident'] })).not.toBeNull()
     expect(cleanAnswers(daily, { ...flags, 'why-hard': ['alike'] })).toBeNull()
+  })
+
+  it('lets players skip any question', () => {
+    expect(cleanAnswers(daily, {})).toEqual({})
+    expect(cleanAnswers(daily, { ease: 'very-easy' })).toEqual({ ease: 'very-easy' })
+    expect(visibleQuestions(FINAL_QUESTIONS, {}).map((q) => q.key)).not.toContain('hardest-type-why')
+    expect(visibleQuestions(FINAL_QUESTIONS, { 'hardest-type': 'ad' }).map((q) => q.key)).toContain('hardest-type-why')
   })
 
   it('drops the answer to a question that got hidden again', () => {
