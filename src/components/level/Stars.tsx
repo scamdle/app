@@ -1,3 +1,6 @@
+import { useI18n } from '@/components/I18n'
+import { fmt } from '@/lib/i18n/format'
+
 const POINTS = '12 2.5 14.9 8.6 21.6 9.5 16.7 14.1 18 20.8 12 17.5 6 20.8 7.3 14.1 2.4 9.5 9.1 8.6'
 
 export function Stars({ count, size = 40, emptyClass = 'text-mist', edged = false, gapClass = 'gap-1.5' }: {
@@ -8,8 +11,9 @@ export function Stars({ count, size = 40, emptyClass = 'text-mist', edged = fals
   edged?: boolean
   gapClass?: string
 }) {
+  const { t } = useI18n()
   return (
-    <span role="img" aria-label={`${count} of 3 stars`} className={`inline-flex ${gapClass}`}>
+    <span role="img" aria-label={fmt(t.home.stars, { n: count })} className={`inline-flex ${gapClass}`}>
       {[0, 1, 2].map((i) => (
         <svg key={i} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={i < count ? 'text-sun' : emptyClass}>
           <polygon

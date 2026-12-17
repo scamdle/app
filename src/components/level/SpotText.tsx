@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { useI18n } from '@/components/I18n'
+import { count } from '@/lib/i18n/format'
 import { MAX_CHECKS, type Guess, type TokenMark } from '@/lib/scoring/textFlags'
 import { isButton, type Pieces } from '@/lib/scoring/pieces'
 
@@ -17,14 +19,6 @@ const WORD_STYLES: Record<TokenMark['state'] | 'idle' | 'picked', string> = {
   known: 'bg-good-soft text-good',
   wrong: 'bg-bad-soft text-bad line-through decoration-2',
   missed: 'bg-miss-soft text-miss underline decoration-dashed decoration-2 underline-offset-4',
-}
-
-// The colours in words, for screen readers.
-const STATE_LABELS: Partial<Record<keyof typeof WORD_STYLES, string>> = {
-  found: 'red flag',
-  known: 'red flag, already found',
-  wrong: 'not a red flag',
-  missed: 'red flag you missed',
 }
 
 const same = (a: Guess, b: Guess) => a.segment === b.segment && a.token === b.token
@@ -49,6 +43,14 @@ export function SpotText<R extends SpotResponse>({ flagCount, pieces, check, onD
   // Ask the server for marks before the first check, e.g. flags found in an earlier step.
   checkOnStart?: boolean
 }) {
+  const { t } = useI18n()
+  // The colours in words, for screen readers.
+  const stateLabels: Partial<Record<keyof typeof WORD_STYLES, string>> = {
+    found: t.spot.stateFound,
+    known: t.spot.stateKnown,
+    wrong: t.spot.stateWrong,
+    missed: t.spot.stateMissed,
+  }
   const checks = useRef<Guess[][]>([])
   const lastTap = useRef<{ guess: Guess; time: number } | null>(null)
   const [latest, setLatest] = useState<R | null>(null)
@@ -112,7 +114,7 @@ export function SpotText<R extends SpotResponse>({ flagCount, pieces, check, onD
       const guess = { segment, token: token.index }
       const state = markOf(guess) ?? (picked.some((g) => same(g, guess)) ? 'picked' : 'idle')
       const locked = finished || (state !== 'idle' && state !== 'picked')
-      const label = STATE_LABELS[state]
+      const label = stateLabels[state]
       return (
         <span
           key={token.start}
@@ -133,7 +135,7 @@ export function SpotText<R extends SpotResponse>({ flagCount, pieces, check, onD
               : '-mx-0.5 rounded-[0.875rem] border-y-8 border-transparent bg-clip-padding px-0.5 py-1 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]'
           } ${finished && state === 'idle' ? '' : WORD_STYLES[state]}`}
         >
-          {token.text}
+          {segment.endsWith('.label') ? t.views.sponsored : token.text}
           {label && <span className="sr-only"> ({label})</span>}
         </span>
       )
@@ -147,10 +149,10 @@ export function SpotText<R extends SpotResponse>({ flagCount, pieces, check, onD
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xl font-bold">
         <span>
-          Red flags found: <span className="text-sun">{found}/{flagCount}</span>
+          {t.spot.found} <span className="text-sun">{found}/{flagCount}</span>
         </span>
         <span>
-          Checks left: <span className="text-sun">{MAX_CHECKS - used}/{MAX_CHECKS}</span>
+          {t.spot.checksLeft} <span className="text-sun">{MAX_CHECKS - used}/{MAX_CHECKS}</span>
         </span>
       </div>
 
@@ -158,27 +160,27 @@ export function SpotText<R extends SpotResponse>({ flagCount, pieces, check, onD
 
       {/* Next to the buttons, because the counts above are off screen on a phone. */}
       <p aria-live="polite" className="mt-5 text-xl font-bold empty:hidden">
-        {used > 0 && !finished && `Green is right, red is wrong. ${toFind} ${toFind === 1 ? 'red flag' : 'red flags'} still to find, ${MAX_CHECKS - used} ${MAX_CHECKS - used === 1 ? 'check' : 'checks'} left.`}
+        {used > 0 && !finished && `${t.spot.colours} ${count(t.spot.toFind, toFind)} ${t.spot.checksLeft} ${MAX_CHECKS - used}`}
       </p>
 
       {!finished && (
         <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
           <Button disabled={picked.length === 0 || busy} onClick={() => void send([...checks.current, picked], false)}>
-            {busy ? 'One moment…' : 'Check answers'}
+            {busy ? t.common.wait : t.spot.check}
           </Button>
           <Button look="plain" disabled={picked.length === 0 || busy} onClick={() => setPicked((list) => list.slice(0, -1))}>
-            Undo last tap
+            {t.spot.undo}
           </Button>
           {/* Hidden while something is picked, so picks are never thrown away by accident. */}
           {picked.length === 0 && (
             <Button look="plain" disabled={busy} onClick={() => void send(checks.current, true)}>
-              I can’t find more
+              {t.spot.giveUp}
             </Button>
           )}
         </div>
       )}
 
-      {error && <p role="alert" className="mt-3 font-bold text-sun">Something went wrong. Please try again.</p>}
+      {error && <p role="alert" className="mt-3 font-bold text-sun">{t.common.error}</p>}
     </>
   )
 }

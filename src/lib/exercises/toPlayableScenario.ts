@@ -1,3 +1,4 @@
+import { LANG_OF_REGION } from '@/lib/i18n/languages'
 import { allPieces } from '@/lib/scoring/pieces'
 import type { Scenario } from '@/payload-types'
 
@@ -77,7 +78,8 @@ export function toPlayableScenario(s: Scenario): PlayableScenario | null {
     landing: toLanding(s),
     check: toCheck(s),
     // Older scenarios without an answer here simply skip step 1.
-    wantOptions: s.wants?.length ? SCENARIO_WANTS.map((want) => want.label) : null,
+    wantOptions: s.wants?.length ? SCENARIO_WANTS.map((want) => want.value) : null,
+    contentLang: LANG_OF_REGION[s.region],
     flagSteps: scenarioFlagSteps(s),
     pieces: allPieces(textSegments(s), (s.flags ?? []).map((flag) => flag.text)),
     nextPrompt: s.nextPrompt ?? '',

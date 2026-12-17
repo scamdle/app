@@ -1,7 +1,8 @@
 import type { Stars } from '@/lib/scoring/types'
 import type { Pieces } from '@/lib/scoring/pieces'
 import type { Guess, TokenMark } from '@/lib/scoring/textFlags'
-import type { AdPlatform, Platform } from './options'
+import type { Lang } from '@/lib/i18n/languages'
+import type { AdPlatform, Platform, ScenarioWant } from './options'
 
 export type PlayableEmail = { kind: 'email'; fromName: string; fromAddress: string; subject: string; body: string }
 export type PlayableMessage = { kind: 'message'; platform: Platform; sender: string; bubbles: string[] }
@@ -59,7 +60,10 @@ export type PlayableScenario = Base & {
   content: ScenarioContent
   landing: PlayableLanding | null
   check: PlayableCheck | null
-  wantOptions: string[] | null
+  // Codes, so the browser can show them in the player's language.
+  wantOptions: ScenarioWant[] | null
+  // The language the scenario is written in, for screen readers.
+  contentLang: Lang
   flagSteps: ScenarioFlagStep[]
   // The text cut into tappable pieces. Doesn't say which ones are red flags.
   pieces: Pieces
@@ -87,9 +91,11 @@ export type ScenarioAnswers = {
   nextTicked: number[]
 }
 
+export type StepName = 'wants' | 'content' | 'ad' | 'search' | 'landing' | 'check' | 'next'
+
 export type ScenarioSummary = {
   percent: number
-  steps: { name: string; points: number }[]
+  steps: { name: StepName; points: number }[]
   verdictReason: string | null
   explanation: unknown
 }

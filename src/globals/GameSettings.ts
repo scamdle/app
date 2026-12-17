@@ -1,13 +1,10 @@
 import type { GlobalConfig } from 'payload'
 
-import { DEFAULT_AGE_GROUPS, DEFAULT_QUESTIONS } from '@/lib/feedback'
-
-// Payload stores choice options as rows; the code works with plain strings.
-const DEFAULT_QUESTION_ROWS = DEFAULT_QUESTIONS.map(({ options, ...question }) => ({
-  ...question,
-  options: (options ?? []).map((label) => ({ label })),
-}))
+import { ISO_DAY } from '@/lib/dates'
 import { GAME_MODES } from '@/lib/exercises/options'
+
+// Optional, unlike the day of a daily set.
+const optionalDay = (value: unknown) => (!value || ISO_DAY.test(String(value)) ? true : 'Pick a day, or leave it empty.')
 
 export const GameSettings: GlobalConfig = {
   slug: 'game-settings',
@@ -49,22 +46,48 @@ export const GameSettings: GlobalConfig = {
         },
         {
           label: 'Feedback form',
-          description: 'Asked after the daily scenario (scenario mode only). Answers are anonymous and saved in Feedback.',
+          description:
+            'Daily questions after each scenario, and a final form after the test week. The questions and their translations are in the code (src/lib/feedback and src/lib/i18n). Answers are saved in Feedback.',
           fields: [
-            { name: 'feedbackEnabled', type: 'checkbox', defaultValue: true, label: 'Show the feedback form' },
+            { name: 'feedbackEnabled', type: 'checkbox', defaultValue: true, label: 'Show the daily questions after the scenario' },
             {
               name: 'feedbackRequired',
               type: 'checkbox',
               defaultValue: true,
-              label: 'Players must answer before going back home',
-              admin: { description: 'On for user testing. Turn it off later and players get a Skip button.' },
+              label: 'Go straight to the questions after the scenario',
+              admin: { description: 'On for user testing: no skip button on the score page. Players can still say no on the privacy step, which the law requires.' },
             },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'roundStart',
+                  type: 'text',
+                  label: 'Test round starts on',
+                  validate: optionalDay,
+                  admin: {
+                    components: { Field: '/components/admin/DayField#DayField' },
+                    description: 'Only days from here on count towards the 7 days. Empty: no final form.',
+                  },
+                },
+                {
+                  name: 'finalFrom',
+                  type: 'text',
+                  label: 'Final form for everyone from',
+                  validate: optionalDay,
+                  admin: {
+                    components: { Field: '/components/admin/DayField#DayField' },
+                    description: 'Players get the final form after 7 played days. From this day, players who missed some days get it too.',
+                  },
+                },
+              ],
+            },
+            // The questions of round 1. Not used any more, kept so the old answers can still be read.
             {
               name: 'ageGroups',
               type: 'array',
               labels: { singular: 'Age group', plural: 'Age groups' },
-              defaultValue: DEFAULT_AGE_GROUPS,
-              admin: { description: 'Asked first. Changing a value later splits old and new answers apart, so prefer editing labels.' },
+              admin: { hidden: true },
               fields: [
                 {
                   type: 'row',
@@ -79,11 +102,7 @@ export const GameSettings: GlobalConfig = {
               name: 'questions',
               type: 'array',
               labels: { singular: 'Question', plural: 'Questions' },
-              defaultValue: DEFAULT_QUESTION_ROWS,
-              admin: {
-                description:
-                  'One question per screen, after the age group. Scale: 1 to 5. Multiple choice: players pick one option. Open question: optional free text.',
-              },
+              admin: { hidden: true },
               fields: [
                 {
                   type: 'row',

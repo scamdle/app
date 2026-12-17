@@ -322,12 +322,46 @@ for (const { title, ...sample } of scenarios) {
   scenarioIds.push({ id: created.id, title: created.title })
 }
 
+// One Estonian scenario with its own daily set, to try the country choice.
+const estonian = await payload.create({
+  collection: 'scenarios',
+  data: {
+    title: `${PREFIX}Pakk on tollis`,
+    description: 'Anna sai selle sõnumi. Ta ei oota ühtegi pakki.',
+    region: 'ee',
+    status: 'published',
+    medium: 'message',
+    message: {
+      platform: 'sms',
+      sender: '+372 5550 8877',
+      bubbles: [{ text: 'Teie pakk on tollis kinni. Tasuge 1,99 € tollimaks täna, muidu saadame paki tagasi: http://paki-tasu.example/maksa' }],
+    },
+    wants: ['pay'],
+    wantsExplanation: 'Sõnum palub tal maksta 1,99 €.',
+    flags: [
+      { text: 'paki-tasu.example', reason: 'Pakifirma ei kasuta sellist juhuslikku aadressi.' },
+      { text: 'muidu saadame paki tagasi', reason: 'Petturid kiirustavad tagant, et te ei jõuaks järele mõelda.' },
+    ],
+    nextPrompt: 'Mida peaks Anna edasi tegema?',
+    nextOptions: [
+      { text: 'Kustutama sõnumi', isCorrect: true, explanation: 'Ta ei oota pakki, seega pole midagi kaotada.' },
+      { text: 'Vaatama järele pakifirma ametlikul veebilehel', isCorrect: true, explanation: 'Nii kasutab ta aadressi, mida saab usaldada.' },
+      { text: 'Maksma, sest summa on väike', isCorrect: false, explanation: 'Väikese summaga saadakse kätte tema kaardiandmed.' },
+    ],
+    verdictReason: 'Väike tasu, kiirustamine ja võõras aadress on selle pettuse tavalised tunnused.',
+  },
+})
+scenarioIds.push({ id: estonian.id, title: estonian.title })
+
 const date = dayKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
 await payload.delete({ collection: 'daily-sets', where: { date: { equals: date }, region: { equals: DEFAULT_REGION } } })
 await payload.create({
   collection: 'daily-sets',
   data: { date, region: DEFAULT_REGION, exercises: [ids[0].id, ids[5].id, ids[7].id], scenario: scenarioIds[2].id },
 })
+
+await payload.delete({ collection: 'daily-sets', where: { date: { equals: date }, region: { equals: 'ee' } } })
+await payload.create({ collection: 'daily-sets', data: { date, region: 'ee', scenario: estonian.id } })
 
 for (const { id, title } of ids) payload.logger.info(`/level/${id}  ${title}`)
 for (const { id, title } of scenarioIds) payload.logger.info(`/scenario/${id}  ${title}`)

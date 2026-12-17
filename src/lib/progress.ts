@@ -57,7 +57,10 @@ export function saveBestScore(day: string, scenarioId: number, percent: number):
   }
 }
 
-// A random id for anonymous feedback, so one person's days can be linked without knowing who they are.
+// Every day with a scenario score on this device.
+export const playedDays = (): string[] => Object.keys(readScores())
+
+// A random id that links one person's answers. Only made when they agree to send feedback.
 const DEVICE_KEY = 'scamdle:device'
 const AGE_KEY = 'scamdle:age-group'
 const FEEDBACK_KEY = 'scamdle:feedback-days'
@@ -87,6 +90,25 @@ export function feedbackGiven(day: string): boolean {
     return (JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? '[]') as string[]).includes(day)
   } catch {
     return false
+  }
+}
+
+// The final form is remembered per test round.
+const FINAL_KEY = 'scamdle:final-form'
+
+export function finalFormGiven(roundStart: string): boolean {
+  try {
+    return localStorage.getItem(FINAL_KEY) === roundStart
+  } catch {
+    return false
+  }
+}
+
+export function rememberFinalForm(roundStart: string): void {
+  try {
+    localStorage.setItem(FINAL_KEY, roundStart)
+  } catch {
+    // The form may be offered again; the server refuses a second one.
   }
 }
 

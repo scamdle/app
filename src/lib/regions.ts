@@ -12,5 +12,5 @@ export const REGIONS = [
 
 export type Region = (typeof REGIONS)[number]['value']
 
-// There's no region picker yet, so everyone plays this one.
+// For players outside these countries, and for countries without their own daily sets.
 export const DEFAULT_REGION: Region = 'all'

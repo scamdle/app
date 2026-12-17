@@ -32,7 +32,7 @@ export function DayField({ field, path }: TextFieldClientProps) {
           overrides={{ calendarStartDay: 1 }}
         />
       </div>
-      <FieldDescription description="Pick the day players get this set." path={path} />
+      <FieldDescription description={typeof field.admin?.description === 'string' ? field.admin.description : 'Pick the day players get this set.'} path={path} />
     </div>
   )
 }

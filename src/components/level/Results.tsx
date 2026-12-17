@@ -3,23 +3,24 @@
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { useEffect, useRef } from 'react'
 
+import { useI18n } from '@/components/I18n'
+import { SPONSORED } from '@/lib/exercises/segments'
 import type { ResultItem } from '@/lib/exercises/types'
 
 import { Button } from './Button'
 
-const KINDS: Record<ResultItem['kind'], { word: string; style: string }> = {
-  good: { word: 'Correct', style: 'text-good' },
-  bad: { word: 'Wrong', style: 'text-bad' },
-  missed: { word: 'Missed', style: 'text-miss' },
-}
+const STYLES: Record<ResultItem['kind'], string> = { good: 'text-good', bad: 'text-bad', missed: 'text-miss' }
 
-export function Results({ items, explanation: lesson = null, heading: title = 'Here’s what happened', continueLabel = 'Continue', onContinue }: {
+export function Results({ items, explanation: lesson = null, heading: title, continueLabel, onContinue }: {
   items: ResultItem[]
   explanation?: unknown
   heading?: string
   continueLabel?: string
   onContinue: () => void
 }) {
+  const { t } = useI18n()
+  // Words the game writes itself come in English from the server.
+  const own: Record<string, string> = { [SPONSORED]: t.views.sponsored, 'This is real': t.results.isReal, 'This is fake': t.results.isFake }
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -33,20 +34,20 @@ export function Results({ items, explanation: lesson = null, heading: title = 'H
   return (
     <section className="on-paper mt-6 rounded-2xl bg-paper p-5 text-ink sm:p-7">
       <h2 ref={heading} tabIndex={-1} className="font-display text-3xl font-extrabold">
-        {title}
+        {title ?? t.results.title}
       </h2>
       {items.length > 0 && <ul className="mt-4 divide-y divide-mist">
         {items.map((item, i) => (
           <li key={i} className="py-3">
-            <strong className={`block ${KINDS[item.kind].style}`}>{item.word ?? KINDS[item.kind].word}</strong>
-            <strong className="block break-words">{item.label}</strong>
-            {item.reason ? <p className="mt-1">{item.reason}</p> : item.kind === 'bad' ? <p className="mt-1">This part wasn’t a red flag.</p> : null}
+            <strong className={`block ${STYLES[item.kind]}`}>{t.results[item.kind]}</strong>
+            <strong className="block break-words">{own[item.label] ?? item.label}</strong>
+            {item.reason ? <p className="mt-1">{item.reason}</p> : item.kind === 'bad' ? <p className="mt-1">{t.results.notAFlag}</p> : null}
           </li>
         ))}
       </ul>}
       {explanation?.root && <RichText data={explanation} className="mt-4 border-t-2 border-mist pt-4" />}
       <Button className="mt-5 w-full sm:w-auto" onClick={onContinue}>
-        {continueLabel}
+        {continueLabel ?? t.common.continue}
       </Button>
     </section>
   )

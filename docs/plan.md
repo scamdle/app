@@ -173,7 +173,7 @@ Everyone gets the same three exercises per calendar day. The server picks them i
 
 **The day boundary.** "Today" is the user's local date. Portugal is UTC+0 and Estonia UTC+2, so the browser sends its local date and the server returns that day's set.
 
-**Regions.** Countries have their own scams, so an exercise isn't just a translation: editors choose its region (All regions, Estonia, Netherlands, Germany, Portugal, Belgium (Dutch) or Belgium (French)), and each region gets its own daily set. The prototype is English only and everyone plays All regions. A region picker or automatic detection comes later.
+**Regions.** Countries have their own scams, so an exercise isn't just a translation: editors choose its region (All regions, Estonia, Netherlands, Germany, Portugal, Belgium (Dutch) or Belgium (French)), and each region gets its own daily set. Players choose their country on the first visit (the gear on the home screen opens it again), and that decides their daily set. A country without any sets gets the ones for All regions. So for a test week, every country needs its own set for each day.
 
 **Playing and scoring**
 
@@ -227,11 +227,13 @@ The scoring rules live in one shared server module with a unit test for every ro
 
 **Scenario mode scores 0–100%.** Every step is worth the same. Red flags score found ÷ total, minus 0.1 per wrong pick and 0.1 per check after the first. Tick-the-right-answers steps score (right ticks − wrong ticks) ÷ right answers. Nothing goes below 0. The server replays every answer to work out the score, so a later "you did better than X% of players today" feature can trust it (that would change the "no leaderboards" line above, so it's for the team to decide).
 
-**Feedback form (user testing).** After the scenario summary, players answer an anonymous form, one question per screen: age group first, then the team's question list ("Feedback Question – End of scenarios", 29 Nov): mostly multiple choice on navigation, reading, scrolling, help needed, difficulty, realism, tactics, instructions, the explanation and how they would check a link, plus three optional open questions. Questions can be multiple choice, a 1–5 scale or open. The team edits the questions in Game settings → Feedback form, and a switch makes the form required (on for testing) or skippable. Answers go to the Feedback collection with the day, the scenario, the server's score and a random device id: no name, email or IP.
+**Feedback (test round 2).** Two forms, both starting with a privacy tick box, country and age. *Daily questions* after each scenario: how easy it was, what bothered people, what worked well, which step was hardest (and why), one thing to improve. The options depend on the kind of scenario. *Final form* at `/feedback`, offered after 7 played days, or from a set date to anyone who played: 22 questions on the whole week. "Test round starts on" in Game settings switches it on. Nothing is saved without the tick, and players can stop on any screen. Answers are saved as codes, so all languages add up, together with the day, country, language, scenario, the server's score, the version of the privacy notice and a random device id. No name, email or IP, but because the id links one person's answers we treat them as personal data. Delete everything by 15 February 2027. The questions live in `src/lib/feedback/forms.ts`.
+
+**Languages.** English, Estonian, Dutch, German, Portuguese and French, in `src/lib/i18n/messages`. The country picks a language and players can change it. The interface, both forms and the privacy notice are translated. Scenarios aren't: editors write them in the language of their region. A native speaker has to check every file before testing.
 
 ### Prototype status
 
-Built: home screen, all formats, stars, the admin templates and hand-picked daily sets. Since 21 November also scenario mode, the feedback form and Game settings. Not yet built: profile, settings and info screens, Anna's card, guides, streaks, accounts, saved attempts, translations, the region picker and the automatic daily-set job.
+Built: home screen, all formats, stars, the admin templates and hand-picked daily sets. Since 21 November also scenario mode, the feedback form and Game settings. Since 17 December also the country and language choice, six interface languages, the privacy notice and the two forms of test round 2. Not yet built: profile, Anna's card, guides, streaks, accounts, saved attempts and the automatic daily-set job.
 
 ## Guides and lessons
 
@@ -266,7 +268,7 @@ The whole product is TypeScript in one Next.js project with Payload CMS built in
 | --- | --- | --- | --- |
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS | Fast on older tablets and phones, huge community, one language for the whole team | Free |
 | Accessible components | React Aria | Keyboard, screen-reader and focus behaviour done right | Free |
-| Translations | next-intl (interface) and Payload localization (content) | Every text and exercise per language, with English as the fallback | Free |
+| Translations | Our own typed text files (interface), one region per scenario (content) | Small, checked by TypeScript and tests, and players only download their own language | Free |
 | CMS, API, accounts | Payload CMS 3 | Lives inside Next.js. Admin panel, email-code login, media and API out of the box | Free (open source) |
 | Database | PostgreSQL on Neon | Reliable, and Payload supports it directly | Free tier |
 | Media | Cloudflare R2 | Images and short videos with no download fees | Free tier |
