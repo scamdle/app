@@ -157,7 +157,7 @@ export const nl: Messages = {
     finalText: 'Wilt u onze laatste vragen beantwoorden? Het duurt hooguit 10 minuten.',
     finalButton: 'Naar de laatste vragen',
     questions: {
-      ease: 'Hoe makkelijk was de oefening van vandaag te gebruiken?',
+      ease: 'Hoe makkelijk was de oefening van vandaag?',
       'bothered-email': 'Stoorde u iets aan de e-mail van vandaag?',
       'bothered-message': 'Stoorde u iets aan het sms- of appbericht van vandaag?',
       'bothered-ad': 'Stoorde u iets aan de advertentie van vandaag?',
