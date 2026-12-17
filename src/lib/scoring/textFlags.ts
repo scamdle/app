@@ -1,7 +1,22 @@
-import { tokenize } from './tokenize'
+import { linksOfUrl } from '@/lib/exercises/emailBody'
+
+import { allPieces } from './pieces'
 import type { Stars } from './types'
 
 export type Guess = { segment: string; token: number }
+
+// The player picks pieces freely, then presses Check answers. This many times at most.
+export const MAX_CHECKS = 3
+
+// Server Actions can be called by anyone, so what comes in is checked first.
+const LIMIT = 500
+const isGuess = (g: unknown): g is Guess =>
+  typeof g === 'object' && g !== null && typeof (g as Guess).segment === 'string' && Number.isInteger((g as Guess).token)
+export const isChecks = (value: unknown): value is Guess[][] =>
+  Array.isArray(value) &&
+  value.length <= MAX_CHECKS &&
+  value.every((picked) => Array.isArray(picked) && picked.length <= LIMIT && picked.every(isGuess))
+
 // `known`: a flag already found in an earlier step of the same scenario, shown but not counted.
 export type TokenMark = Guess & { state: 'found' | 'wrong' | 'missed' | 'known' }
 
@@ -10,28 +25,31 @@ export type TextFlagsScore = {
   missed: number[]
   wrong: string[]
   marks: TokenMark[]
+  checks: number
   finished: boolean
   stars: Stars
 }
 
-export function textFlagStars(found: number, total: number, wrong: number): Stars {
+export function textFlagStars(found: number, total: number, wrong: number, checks: number): Stars {
   if (found === 0) return 0
   if (found < total) return 1
-  return wrong === 0 ? 3 : 2
+  return wrong === 0 && checks <= 1 ? 3 : 2
 }
 
-// Replays every guess so the server needs no session: the client just resends the list.
+// Replays every check so the server needs no session: the client just resends them all.
+// Each check is the list of pieces the player had picked when they pressed the button.
 export function scoreTextFlags(args: {
   segments: Record<string, string>
   flags: string[]
   known?: string[]
-  guesses: Guess[]
-  maxWrong: number
+  // Every flag of the exercise, also those of other steps: the text is cut around all of them.
+  cutAround?: string[]
+  checks: Guess[][]
   giveUp?: boolean
 }): TextFlagsScore {
-  const { segments, flags, known = [], guesses, maxWrong, giveUp = false } = args
+  const { segments, flags, known = [], cutAround = [...flags, ...known], checks, giveUp = false } = args
   const tokens = Object.fromEntries(
-    Object.entries(segments).map(([id, text]) => [id, tokenize(text).filter((t) => t.index !== null)]),
+    Object.entries(allPieces(segments, cutAround)).map(([id, pieces]) => [id, pieces.filter((t) => t.index !== null)]),
   )
 
   const tokensOf = (flag: string) => {
@@ -46,6 +64,10 @@ export function scoreTextFlags(args: {
         }
         at = text.indexOf(flag, at + 1)
       }
+      // A red flag in a link's address can also be found by picking the button or link itself.
+      if (text.includes(flag)) {
+        for (const link of linksOfUrl(segment)) tokens[link]?.forEach((token) => hits.push({ segment: link, token: token.index! }))
+      }
     }
     return hits
   }
@@ -56,19 +78,25 @@ export function scoreTextFlags(args: {
   const found = new Set<number>()
   const wrong: Guess[] = []
   const seen: Guess[] = []
-  const isDone = () => found.size === flags.length || wrong.length >= maxWrong
+  let used = 0
+  const isDone = () => found.size === flags.length || used >= MAX_CHECKS
 
-  for (const guess of guesses) {
+  for (const picked of checks) {
     if (isDone()) break
-    const token = tokens[guess.segment]?.[guess.token]
-    if (!token || seen.some((g) => same(g, guess))) continue
-    seen.push(guess)
-    // One tap can find several flags when they share a sentence.
-    const hit = flagTokens.flatMap((hits, i) => (hits.some((h) => same(h, guess)) ? [i] : []))
-    // Tapping something already found in an earlier step is neither right nor wrong.
-    if (hit.length === 0 && knownTokens.some((h) => same(h, guess))) continue
-    if (hit.length === 0) wrong.push(guess)
-    else hit.forEach((i) => found.add(i))
+    // A check with nothing picked isn't charged.
+    if (picked.length === 0) continue
+    used++
+    for (const guess of picked) {
+      const token = tokens[guess.segment]?.[guess.token]
+      if (!token || seen.some((g) => same(g, guess))) continue
+      seen.push(guess)
+      // One pick can find several flags when they share a sentence.
+      const hit = flagTokens.flatMap((hits, i) => (hits.some((h) => same(h, guess)) ? [i] : []))
+      // Something already found in an earlier step is neither right nor wrong.
+      if (hit.length === 0 && knownTokens.some((h) => same(h, guess))) continue
+      if (hit.length === 0) wrong.push(guess)
+      else hit.forEach((i) => found.add(i))
+    }
   }
 
   const finished = giveUp || isDone()
@@ -90,7 +118,8 @@ export function scoreTextFlags(args: {
     missed,
     wrong: wrong.map((g) => tokens[g.segment][g.token].text),
     marks,
+    checks: used,
     finished,
-    stars: textFlagStars(found.size, flags.length, wrong.length),
+    stars: textFlagStars(found.size, flags.length, wrong.length, used),
   }
 }

@@ -1,6 +1,8 @@
 import type { Exercise } from '@/payload-types'
+import { allPieces } from '@/lib/scoring/pieces'
 
 import type { Platform } from './options'
+import { textSegments } from './segments'
 import type { Playable, PlayableEmail, PlayableLink, PlayableMessage } from './types'
 
 type WithEmail = { email?: Exercise['email'] }
@@ -35,10 +37,10 @@ export function toPlayable(e: Exercise): Playable | null {
   if (e.format === 'spot-red-flags') {
     const flagCount = e.flags?.length ?? 0
     if (flagCount === 0) return null
-    const maxWrong = e.maxWrongGuesses ?? 3
-    if (e.medium === 'email') return { ...base, format: 'spot-text', content: toEmail(e), flagCount, maxWrong }
-    if (e.medium === 'message') return { ...base, format: 'spot-text', content: toMessage(e), flagCount, maxWrong }
-    if (e.medium === 'link') return { ...base, format: 'spot-text', content: toLink(e), flagCount, maxWrong }
+    const pieces = allPieces(textSegments(e), (e.flags ?? []).map((flag) => flag.text))
+    if (e.medium === 'email') return { ...base, format: 'spot-text', content: toEmail(e), flagCount, pieces }
+    if (e.medium === 'message') return { ...base, format: 'spot-text', content: toMessage(e), flagCount, pieces }
+    if (e.medium === 'link') return { ...base, format: 'spot-text', content: toLink(e), flagCount, pieces }
     return null
   }
 

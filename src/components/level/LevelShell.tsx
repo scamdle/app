@@ -4,13 +4,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useId, useState } from 'react'
 
-import { guessWord } from '@/app/(frontend)/level/[id]/actions'
+import { checkWords } from '@/app/(frontend)/level/[id]/actions'
+import { useI18n } from '@/components/I18n'
 import type { LevelResult, Playable } from '@/lib/exercises/types'
-import type { Guess } from '@/lib/scoring/textFlags'
+import { count, fmt } from '@/lib/i18n/format'
+import { MAX_CHECKS, type Guess } from '@/lib/scoring/textFlags'
 import { saveBestStars } from '@/lib/progress'
 
 import { Button } from './Button'
-import { howToPlay } from './howTo'
 import { Modal } from './Modal'
 import { Results } from './Results'
 import { RealOrFake } from './RealOrFake'
@@ -19,15 +20,15 @@ import { Stars } from './Stars'
 import { ChatView, EmailView, LinkView } from './views'
 import { WhatNext } from './WhatNext'
 
-const PRAISE = [
-  { title: 'Good try', text: 'This one was tricky. Now you know what to look for next time.' },
-  { title: 'Good start', text: "You spotted some of it. Every scam you study gets easier to catch." },
-  { title: 'Well done', text: 'You got most of it. Keep that careful eye.' },
-  { title: 'Excellent', text: 'You saw right through it.' },
-]
-
 export function LevelShell({ exercise, day }: { exercise: Playable; day: string | null }) {
+  const { t } = useI18n()
   const router = useRouter()
+  const howTo =
+    exercise.format === 'spot-text'
+      ? `${count(t.spot.find, exercise.flagCount)} ${fmt(t.spot.how, { n: MAX_CHECKS })}`
+      : exercise.format === 'real-or-fake'
+        ? t.level.realOrFake
+        : t.level.whatNext
   const introId = useId()
   const starsId = useId()
   const [phase, setPhase] = useState<'intro' | 'play' | 'stars'>('intro')
@@ -41,26 +42,26 @@ export function LevelShell({ exercise, day }: { exercise: Playable; day: string 
     [day, exercise.id],
   )
 
-  const checkWords = useCallback(
-    (guesses: Guess[], giveUp: boolean) =>
-      guessWord(exercise.id, guesses, giveUp).then((response) => ({ ...response, done: Boolean(response.result) })),
+  const check = useCallback(
+    (checks: Guess[][], giveUp: boolean) =>
+      checkWords(exercise.id, checks, giveUp).then((response) => ({ ...response, done: Boolean(response.result) })),
     [exercise.id],
   )
 
-  const praise = PRAISE[result?.stars ?? 0]
+  const praise = t.level.praise[result?.stars ?? 0]
 
   return (
     <main className="mx-auto max-w-5xl px-4 pt-4 pb-10">
       <header className="mb-2 flex items-center gap-4">
         <Link href="/" className="inline-flex min-h-12 shrink-0 items-center rounded-lg pr-1 font-bold whitespace-nowrap underline underline-offset-4">
-          ← Home
+          ← {t.common.home}
         </Link>
         <h1 className="font-display text-2xl font-extrabold text-sun">{exercise.title}</h1>
       </header>
-      <p className="mb-5">{howToPlay(exercise)}</p>
+      <p className="mb-5">{howTo}</p>
 
       {exercise.format === 'spot-text' && (
-        <SpotText flagCount={exercise.flagCount} maxWrong={exercise.maxWrong} check={checkWords} onDone={(response) => finish(response.result!)}>
+        <SpotText flagCount={exercise.flagCount} pieces={exercise.pieces} check={check} onDone={(response) => finish(response.result!)}>
           {(text) => {
             const { content } = exercise
             if (content.kind === 'email') return <EmailView email={content} text={text} />
@@ -79,9 +80,9 @@ export function LevelShell({ exercise, day }: { exercise: Playable; day: string 
           {exercise.title}
         </h2>
         {exercise.description && <p className="mt-3">{exercise.description}</p>}
-        <p className="mt-3 border-l-4 border-sun pl-3 font-bold">{howToPlay(exercise)}</p>
+        <p className="mt-3 border-l-4 border-sun pl-3 font-bold">{howTo}</p>
         <Button className="mt-6 w-full" autoFocus onClick={() => setPhase('play')}>
-          Start
+          {t.common.start}
         </Button>
       </Modal>
 
@@ -95,7 +96,7 @@ export function LevelShell({ exercise, day }: { exercise: Playable; day: string 
           </div>
           <p>{praise.text}</p>
           <Button className="mt-6 w-full" autoFocus onClick={() => router.push('/')}>
-            Back to home
+            {t.common.backHome}
           </Button>
         </div>
       </Modal>

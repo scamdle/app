@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { useI18n } from '@/components/I18n'
 import type { PlayableMessage } from '@/lib/exercises/types'
 
 import { plainText, type RenderText } from './views'
@@ -68,6 +69,7 @@ function Avatar({ className }: { className: string }) {
 }
 
 export function SmsPhone({ message, text }: { message: PlayableMessage; text: RenderText }) {
+  const { t } = useI18n()
   return (
     <Phone screen="bg-white">
       <header className="relative flex flex-col items-center border-b border-[#d8d8dc] bg-[#f3f3f6] px-4 pt-13 pb-3">
@@ -83,7 +85,7 @@ export function SmsPhone({ message, text }: { message: PlayableMessage; text: Re
       </header>
       <div className="flex flex-1 flex-col px-4 pt-4 pb-3">
         <p aria-hidden="true" className="mb-3 text-center text-base text-[#5b5b62]">
-          Text Message · <span className="font-semibold">Today</span> 09:41
+          {t.views.textMessage} · <span className="font-semibold">{t.views.today}</span> 09:41
         </p>
         <div className="flex flex-col items-start gap-2">
           {message.bubbles.map((bubble, i) => (
@@ -101,8 +103,8 @@ export function SmsPhone({ message, text }: { message: PlayableMessage; text: Re
         </div>
         {isNumber(message.sender) && (
           <div className="mt-auto pt-8 text-center text-base text-[#5b5b62]">
-            <p>This sender is not in your contacts.</p>
-            <p aria-hidden="true" className="font-semibold text-[#1a5fe0]">Report Junk</p>
+            <p>{t.views.unknownSender}</p>
+            <p aria-hidden="true" className="font-semibold text-[#1a5fe0]">{t.views.reportJunk}</p>
           </div>
         )}
       </div>
@@ -111,7 +113,7 @@ export function SmsPhone({ message, text }: { message: PlayableMessage; text: Re
           <Icon path={ICONS.plus} />
         </span>
         <span className="flex flex-1 items-center justify-between rounded-full border border-[#c9c9ce] px-4 py-1.5 text-lg">
-          Text Message
+          {t.views.textMessage}
           <Icon path={ICONS.mic} className="size-5" />
         </span>
       </div>
@@ -121,6 +123,7 @@ export function SmsPhone({ message, text }: { message: PlayableMessage; text: Re
 }
 
 export function WhatsAppPhone({ message, text }: { message: PlayableMessage; text: RenderText }) {
+  const { t } = useI18n()
   return (
     <Phone screen="bg-[#ebe4da]">
       <header className="flex items-center gap-2 bg-[#14544a] px-3 pt-13 pb-3 text-white">
@@ -128,18 +131,18 @@ export function WhatsAppPhone({ message, text }: { message: PlayableMessage; tex
         <Avatar className="size-10 bg-[#bcc3c9]" />
         <div className="min-w-0 flex-1">
           <strong className={`block text-lg font-semibold break-words ${tight(text)}`}>{text('message.sender', message.sender)}</strong>
-          <span aria-hidden="true" className="block text-base leading-tight">online</span>
+          <span aria-hidden="true" className="block text-base leading-tight">{t.views.online}</span>
         </div>
         <Icon path={ICONS.video} className="size-5" />
         <Icon path={ICONS.call} className="size-5" />
       </header>
       <div className="flex flex-1 flex-col gap-2.5 px-3 pt-3 pb-4">
-        <span aria-hidden="true" className="mx-auto rounded-lg bg-white px-3 py-1 text-sm font-semibold text-[#55606a] shadow-sm">TODAY</span>
+        <span aria-hidden="true" className="mx-auto rounded-lg bg-white px-3 py-1 text-sm font-semibold text-[#55606a] uppercase shadow-sm">{t.views.today}</span>
         {isNumber(message.sender) && (
           <div className="rounded-lg bg-[#fff1b8] px-3 py-2 text-center text-base text-[#54471a]">
-            <p>This number is not in your contacts.</p>
+            <p>{t.views.unknownNumber}</p>
             <p aria-hidden="true">
-              <span className="font-bold text-[#a4212c]">Block</span> · <span className="font-bold text-[#14544a]">Add</span>
+              <span className="font-bold text-[#a4212c]">{t.views.block}</span> · <span className="font-bold text-[#14544a]">{t.views.add}</span>
             </p>
           </div>
         )}
@@ -156,7 +159,7 @@ export function WhatsAppPhone({ message, text }: { message: PlayableMessage; tex
       <div aria-hidden="true" className="flex items-center gap-2 px-3 pb-6">
         <span className="flex flex-1 items-center gap-2 rounded-full bg-white px-4 py-2.5 text-lg text-[#5b6770]">
           <Icon path={ICONS.smile} />
-          <span className="flex-1">Message</span>
+          <span className="flex-1">{t.views.message}</span>
           <Icon path={ICONS.clip} />
         </span>
         <span className="rounded-full bg-[#14544a] p-3 text-white">

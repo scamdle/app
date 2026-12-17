@@ -200,11 +200,14 @@ export interface Exercise {
   /**
    * Which players get this exercise.
    */
-  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be';
+  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr';
   email?: {
     fromName?: string | null;
     fromAddress?: string | null;
     subject?: string | null;
+    /**
+     * To add a button, put this on a line of its own: [Verify my account](http://lumobank-veilig.com/verify). Inside a sentence, the same thing becomes a link. Players also see the address it leads to, and both can be red flags: copy only the button text or only the address, without the brackets. If the address is a red flag, tapping the button counts too.
+     */
     body?: string | null;
   };
   message?: {
@@ -240,9 +243,6 @@ export interface Exercise {
         id?: string | null;
       }[]
     | null;
-  /**
-   * How many wrong taps end the level. Correct taps are free.
-   */
   maxWrongGuesses?: number | null;
   verdict?: ('real' | 'fake') | null;
   /**
@@ -303,11 +303,14 @@ export interface Scenario {
    */
   description?: string | null;
   medium: 'email' | 'message' | 'ad' | 'search';
-  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be';
+  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr';
   email?: {
     fromName?: string | null;
     fromAddress?: string | null;
     subject?: string | null;
+    /**
+     * To add a button, put this on a line of its own: [Verify my account](http://lumobank-veilig.com/verify). Inside a sentence, the same thing becomes a link. Players also see the address it leads to, and both can be red flags: copy only the button text or only the address, without the brackets. If the address is a red flag, tapping the button counts too.
+     */
     body?: string | null;
   };
   message?: {
@@ -391,7 +394,7 @@ export interface Scenario {
     buttonText?: string | null;
   };
   /**
-   * For fake shops whose page looks fine: what Anna finds when she searches for reviews. Drawn as a review site, with its own step. Leave empty to skip.
+   * For fake shops whose page looks fine: what Anna finds when she searches for reviews. Drawn as a review site, with its own step. The step needs at least one red flag that only appears here, e.g. "never arrived": add it under Red flags below. Leave empty to skip.
    */
   check?: {
     /**
@@ -399,7 +402,7 @@ export interface Scenario {
      */
     query?: string | null;
     /**
-     * The shop being reviewed, e.g. nordic-shoes-outlet.shop
+     * The shop being reviewed, shown as "Reviews of ...". A name or an address, e.g. nordic-shoes-outlet.shop
      */
     site?: string | null;
     /**
@@ -431,9 +434,6 @@ export interface Scenario {
         id?: string | null;
       }[]
     | null;
-  /**
-   * How many wrong taps end a red-flag step. Correct taps are free.
-   */
   maxWrongGuesses?: number | null;
   /**
    * The last step's question, e.g. "How can Anna check this shop is real before paying?"
@@ -497,7 +497,7 @@ export interface Scenario {
 export interface DailySet {
   id: number;
   date: string;
-  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be';
+  region: 'all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr';
   /**
    * For 3-task mode: exactly 3.
    */
@@ -510,15 +510,17 @@ export interface DailySet {
   createdAt: string;
 }
 /**
- * Anonymous answers from players. No names, emails or IP addresses are stored.
+ * Answers from players who agreed to the privacy notice. No names, emails or IP addresses, but the device id links one person's answers, so treat this as personal data. Delete everything by 15 February 2027.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feedback".
  */
 export interface Feedback {
   id: number;
+  form: 'round-1' | 'daily' | 'final';
   day: string;
-  region?: ('all' | 'ee' | 'nl' | 'de' | 'pt' | 'be') | null;
+  region?: ('all' | 'ee' | 'nl' | 'de' | 'pt' | 'be' | 'be-fr') | null;
+  language?: ('en' | 'et' | 'nl' | 'de' | 'pt' | 'fr') | null;
   scenario?: (number | null) | Scenario;
   /**
    * Score on the scenario, worked out by the server.
@@ -526,7 +528,7 @@ export interface Feedback {
   percent?: number | null;
   ageGroup: string;
   /**
-   * Question key → answer: 1 to 5 for scales, the chosen option, or the open answer.
+   * Question → answer code (several for "tick all that fit"), 1 to 5 for scales, or the open answer. The codes are the same in every language.
    */
   answers:
     | {
@@ -537,7 +539,14 @@ export interface Feedback {
     | number
     | boolean
     | null;
+  /**
+   * The open answers together, in the language the player wrote them.
+   */
   comment?: string | null;
+  /**
+   * The version of the privacy notice the player agreed to.
+   */
+  privacyVersion?: string | null;
   /**
    * A random id kept on the player’s device, so one person’s days can be linked without knowing who they are.
    */
@@ -851,13 +860,16 @@ export interface DailySetsSelect<T extends boolean = true> {
  * via the `definition` "feedback_select".
  */
 export interface FeedbackSelect<T extends boolean = true> {
+  form?: T;
   day?: T;
   region?: T;
+  language?: T;
   scenario?: T;
   percent?: T;
   ageGroup?: T;
   answers?: T;
   comment?: T;
+  privacyVersion?: T;
   deviceId?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -920,12 +932,17 @@ export interface GameSetting {
   showAllScenarios?: boolean | null;
   feedbackEnabled?: boolean | null;
   /**
-   * On for user testing. Turn it off later and players get a Skip button.
+   * On for user testing: no skip button on the score page. Players can still say no on the privacy step, which the law requires.
    */
   feedbackRequired?: boolean | null;
   /**
-   * Asked first. Changing a value later splits old and new answers apart, so prefer editing labels.
+   * Only days from here on count towards the 7 days. Empty: no final form.
    */
+  roundStart?: string | null;
+  /**
+   * Players get the final form after 7 played days. From this day, players who missed some days get it too.
+   */
+  finalFrom?: string | null;
   ageGroups?:
     | {
         label: string;
@@ -936,9 +953,6 @@ export interface GameSetting {
         id?: string | null;
       }[]
     | null;
-  /**
-   * One question per screen, after the age group. Scale: 1 to 5. Multiple choice: players pick one option. Open question: optional free text.
-   */
   questions?:
     | {
         /**
@@ -979,6 +993,8 @@ export interface GameSettingsSelect<T extends boolean = true> {
   showAllScenarios?: T;
   feedbackEnabled?: T;
   feedbackRequired?: T;
+  roundStart?: T;
+  finalFrom?: T;
   ageGroups?:
     | T
     | {

@@ -7,9 +7,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import {
   answerScenarioChoices,
+  checkScenarioFlags,
   finishScenario,
-  guessScenarioFlags,
+  submitDailyFeedback,
 } from '@/app/(frontend)/scenario/[id]/actions'
+import { useI18n } from '@/components/I18n'
 import type {
   PlayableScenario,
   ScenarioAnswers,
@@ -18,26 +20,24 @@ import type {
   ScenarioStepResult,
   ScenarioSummary,
 } from '@/lib/exercises/types'
-import type { FeedbackForm as FeedbackFormData } from '@/lib/feedback'
-import { feedbackGiven, saveBestScore } from '@/lib/progress'
-import type { Guess } from '@/lib/scoring/textFlags'
+import { dayKey } from '@/lib/dayKey'
+import { dailyQuestions, finalFormDue, type TestRound } from '@/lib/feedback/forms'
+import { count, fmt } from '@/lib/i18n/format'
+import { feedbackGiven, finalFormGiven, playedDays, rememberFeedback, saveBestScore } from '@/lib/progress'
+import { MAX_CHECKS, type Guess } from '@/lib/scoring/textFlags'
 
+import { FeedbackForm } from '../feedback/FeedbackForm'
 import { Button } from '../level/Button'
 import { ChoiceList } from '../level/ChoiceList'
 import { Modal } from '../level/Modal'
 import { Results } from '../level/Results'
 import { SpotText } from '../level/SpotText'
-import { FeedbackForm } from './FeedbackForm'
 import { ScenarioContentView } from './views'
 
 type Phase = 'play' | 'summary' | 'feedback' | 'thanks'
 
 // What does it want? → one red-flag step per part that has flags → what next?
 type Step = { kind: 'wants' } | { kind: 'flags'; flags: ScenarioFlagStep } | { kind: 'next' }
-
-const SHARE: Record<number, string> = { 2: 'half', 3: 'a third', 4: 'a quarter', 5: 'a fifth' }
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 // Moves focus to the new step's heading, so screen readers and keyboards follow along.
 function useFocusOnChange(key: unknown) {
@@ -51,11 +51,13 @@ function useFocusOnChange(key: unknown) {
   return ref
 }
 
-export function ScenarioShell({ scenario, day, feedback }: {
+export function ScenarioShell({ scenario, day, feedback, round }: {
   scenario: PlayableScenario
   day: string | null
-  feedback: FeedbackFormData | null
+  feedback: { required: boolean } | null
+  round: TestRound | null
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const introId = useId()
   const [intro, setIntro] = useState(true)
@@ -67,7 +69,8 @@ export function ScenarioShell({ scenario, day, feedback }: {
   const [result, setResult] = useState<ScenarioStepResult | null>(null)
   const [summary, setSummary] = useState<ScenarioSummary | null>(null)
   const [busy, setBusy] = useState(false)
-  const answers = useRef<ScenarioAnswers>({ wantsTicked: [], guesses: { content: [], landing: [], check: [] }, nextTicked: [] })
+  const [finalDue, setFinalDue] = useState(false)
+  const answers = useRef<ScenarioAnswers>({ wantsTicked: [], checks: { content: [], landing: [], check: [] }, nextTicked: [] })
 
   const hasPage = scenario.landing !== null
   const steps: Step[] = [
@@ -81,16 +84,16 @@ export function ScenarioShell({ scenario, day, feedback }: {
 
   const heading = useFocusOnChange(intro ? null : `${phase}-${stepIndex}`)
   const askFeedback = Boolean(feedback && day && !feedbackGiven(day))
-  const howTo = `${stepCount} short steps: find what this scam wants, spot the red flags, then choose what to do next.`
+  const howTo = fmt(t.scenario.howTo, { n: stepCount })
   const intros: Record<ScenarioPart, string | undefined> = {
     content: undefined,
-    landing: 'Anna clicked it anyway and landed on this page:',
-    check: 'Before paying, Anna looks for reviews. This is what she finds:',
+    landing: t.scenario.landingIntro,
+    check: t.scenario.checkIntro,
   }
 
   const part = step.kind === 'flags' ? step.flags.part : 'content'
-  const checkWords = (guesses: Guess[], giveUp: boolean) =>
-    guessScenarioFlags(scenario.id, part, guesses, giveUp).then((response) => ({ ...response, done: Boolean(response.step) }))
+  const checkWords = (checks: Guess[][], giveUp: boolean) =>
+    checkScenarioFlags(scenario.id, part, checks, giveUp).then((response) => ({ ...response, done: Boolean(response.step) }))
 
   const goNext = () => {
     setResult(null)
@@ -115,15 +118,15 @@ export function ScenarioShell({ scenario, day, feedback }: {
   // The one thing to do on this step, shown big. `detail` is the smaller how-to under it.
   const instruction =
     step.kind === 'wants'
-      ? 'What is this trying to get Anna to do?'
+      ? t.scenario.wants
       : step.kind === 'next'
         ? scenario.nextPrompt
-        : `Find ${plural(step.flags.flagCount, 'red flag', 'red flags')}.`
-  const detail = step.kind === 'flags' ? 'Tap anything that looks suspicious.' : null
+        : count(t.spot.find, step.flags.flagCount)
+  const detail = step.kind === 'flags' ? fmt(t.spot.how, { n: MAX_CHECKS }) : null
 
   const continueButton = (
     <Button className="mt-6 w-full sm:w-auto" onClick={() => void (isLast ? busy || finish() : goNext())}>
-      {isLast ? (busy ? 'One moment…' : 'See your score') : `Continue to step ${stepIndex + 2}`}
+      {isLast ? (busy ? t.common.wait : t.scenario.seeScore) : fmt(t.scenario.toStep, { n: stepIndex + 2 })}
     </Button>
   )
 
@@ -138,14 +141,14 @@ export function ScenarioShell({ scenario, day, feedback }: {
         {/* While the form is required, the way home is through it. */}
         {!(feedback?.required && askFeedback && (phase === 'summary' || phase === 'feedback')) ? (
           <Link href="/" className="inline-flex min-h-12 items-center rounded-lg pr-1 font-bold whitespace-nowrap underline underline-offset-4">
-            ← Home
+            ← {t.common.home}
           </Link>
         ) : (
           <span />
         )}
         {phase === 'play' && (
           <span aria-hidden="true" className="font-bold">
-            Step {stepIndex + 1} of {stepCount}
+            {fmt(t.scenario.step, { n: stepIndex + 1, total: stepCount })}
           </span>
         )}
       </header>
@@ -154,7 +157,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
         <div className="mb-5">
           <h2 ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-extrabold text-sun sm:text-4xl">
             <span className="sr-only">
-              Step {stepIndex + 1} of {stepCount}:{' '}
+              {fmt(t.scenario.step, { n: stepIndex + 1, total: stepCount })}:{' '}
             </span>
             {instruction}
           </h2>
@@ -167,7 +170,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
           <div className="grid items-start gap-5 md:grid-cols-2">
             <ScenarioContentView scenario={scenario} />
             <ChoiceList
-              options={scenario.wantOptions}
+              options={scenario.wantOptions.map((want) => t.scenario.wantOptions[want])}
               submit={async (ticked) => {
                 const response = await answerScenarioChoices(scenario.id, 'wants', ticked)
                 answers.current.wantsTicked = ticked
@@ -184,11 +187,11 @@ export function ScenarioShell({ scenario, day, feedback }: {
         <div key={stepIndex}>
           <SpotText
             flagCount={step.flags.flagCount}
-            maxWrong={step.flags.maxWrong}
+            pieces={scenario.pieces}
             check={checkWords}
             checkOnStart
-            onDone={(response, guesses) => {
-              answers.current.guesses[part] = guesses
+            onDone={(response, checks) => {
+              answers.current.checks[part] = checks
               setResult(response.step)
             }}
           >
@@ -197,8 +200,8 @@ export function ScenarioShell({ scenario, day, feedback }: {
           {result && (
             <Results
               items={result.items}
-              heading={`How you did on step ${stepIndex + 1}`}
-              continueLabel={`Continue to step ${stepIndex + 2}`}
+              heading={fmt(t.results.stepTitle, { n: stepIndex + 1 })}
+              continueLabel={fmt(t.scenario.toStep, { n: stepIndex + 2 })}
               onContinue={goNext}
             />
           )}
@@ -209,7 +212,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
         <div key={stepIndex}>
           <div className="grid items-start gap-5 md:grid-cols-2">
             {/* Anna is on the page by now, so ads and results show only that. */}
-            <ScenarioContentView scenario={scenario} part={hasPage ? 'landing' : 'content'} intro={hasPage ? 'Anna is on this page:' : undefined} />
+            <ScenarioContentView scenario={scenario} part={hasPage ? 'landing' : 'content'} intro={hasPage ? t.scenario.onPage : undefined} />
             <ChoiceList
               options={scenario.nextOptions}
               submit={async (ticked) => {
@@ -227,35 +230,35 @@ export function ScenarioShell({ scenario, day, feedback }: {
       {phase === 'summary' && summary && (
         <section className="on-paper rounded-2xl bg-paper p-5 text-ink sm:p-7">
           <h2 ref={heading} tabIndex={-1} className="font-display text-3xl font-extrabold">
-            Your score
+            {t.scenario.score}
           </h2>
           <p className="mt-2 font-display text-7xl leading-none font-black text-navy">{summary.percent}%</p>
-          <p className="mt-3">Each step counts for {SHARE[summary.steps.length] ?? 'an equal share'} of your score.</p>
+          <p className="mt-3">{t.scenario.equalSteps}</p>
           <ul className="mt-3 divide-y divide-mist">
             {summary.steps.map((s, i) => (
               <li key={i} className="flex justify-between gap-4 py-2">
-                <span>Step {i + 1}: {s.name}</span>
+                <span>{i + 1}. {t.scenario.stepNames[s.name]}</span>
                 <strong className="whitespace-nowrap">{Math.round(s.points * 100)}%</strong>
               </li>
             ))}
           </ul>
-          <h3 className="mt-6 font-display text-2xl font-extrabold">How this scam works</h3>
+          <h3 className="mt-6 font-display text-2xl font-extrabold">{t.scenario.howItWorks}</h3>
           {summary.verdictReason && <p className="mt-2 whitespace-pre-wrap">{summary.verdictReason}</p>}
           {explanation?.root && <RichText data={explanation} className="mt-4 border-t-2 border-mist pt-4" />}
           {askFeedback ? (
             <div className="mt-6 flex flex-wrap gap-3">
               <Button autoFocus onClick={() => setPhase('feedback')}>
-                Next: a few quick questions
+                {t.scenario.toFeedback}
               </Button>
               {!feedback?.required && (
                 <Button look="plain" onClick={() => router.push('/')}>
-                  Skip, back to home
+                  {t.scenario.skipToHome}
                 </Button>
               )}
             </div>
           ) : (
             <Button className="mt-6 w-full sm:w-auto" autoFocus onClick={() => router.push('/')}>
-              Back to home
+              {t.common.backHome}
             </Button>
           )}
         </section>
@@ -263,28 +266,32 @@ export function ScenarioShell({ scenario, day, feedback }: {
 
       {phase === 'feedback' && feedback && day && (
         <FeedbackForm
-          form={feedback}
+          questions={dailyQuestions(scenario.content.kind)}
           day={day}
-          scenarioId={scenario.id}
-          getAnswers={() => answers.current}
-          onDone={() => setPhase('thanks')}
-          onSkip={feedback.required ? undefined : () => router.push('/')}
+          submit={(input) => submitDailyFeedback(scenario.id, input, answers.current)}
+          onDone={(ageGroup) => {
+            rememberFeedback(day, ageGroup)
+            const today = dayKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+            setFinalDue(round !== null && finalFormDue(round, playedDays(), today) && !finalFormGiven(round.start))
+            setPhase('thanks')
+          }}
+          onSkip={() => router.push('/')}
         />
       )}
 
       {phase === 'thanks' && (
         <section className="on-paper rounded-2xl bg-paper p-5 text-center text-ink sm:p-7">
           <h2 ref={heading} tabIndex={-1} className="font-display text-4xl font-extrabold">
-            Thank you!
+            {t.feedback.thanks}
           </h2>
-          <p className="mt-3">Your answers help us make Scamdle better. See you tomorrow.</p>
-          <Button className="mt-6 w-full sm:w-auto" autoFocus onClick={() => router.push('/')}>
-            Back to home
+          <p className="mt-3">{finalDue ? `${t.feedback.finalTitle}. ${t.feedback.finalText}` : t.feedback.thanksDaily}</p>
+          <Button className="mt-6 w-full sm:w-auto" autoFocus onClick={() => router.push(finalDue ? '/feedback' : '/')}>
+            {finalDue ? t.feedback.finalButton : t.common.backHome}
           </Button>
         </section>
       )}
 
-      {error && <p role="alert" className="mt-3 font-bold text-sun">Something went wrong. Please try again.</p>}
+      {error && <p role="alert" className="mt-3 font-bold text-sun">{t.common.error}</p>}
 
       <Modal open={intro} labelledBy={introId} onClose={() => setIntro(false)}>
         <h2 id={introId} className="font-display text-3xl font-extrabold">
@@ -293,7 +300,7 @@ export function ScenarioShell({ scenario, day, feedback }: {
         {scenario.description && <p className="mt-3">{scenario.description}</p>}
         <p className="mt-3 border-l-4 border-sun pl-3 font-bold">{howTo}</p>
         <Button className="mt-6 w-full" autoFocus onClick={() => setIntro(false)}>
-          Start
+          {t.common.start}
         </Button>
       </Modal>
     </main>

@@ -20,6 +20,6 @@ export default async function ScenarioPage({
 
   // Only scenarios opened from the home screen count towards today's score and feedback.
   const validDay = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
-  const { feedback } = await getGameSettings()
-  return <ScenarioShell scenario={playable} day={validDay} feedback={validDay ? feedback : null} />
+  const { feedback, round } = await getGameSettings()
+  return <ScenarioShell scenario={playable} day={validDay} feedback={validDay ? feedback : null} round={round} />
 }

@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { useI18n } from '@/components/I18n'
+import { emailParts, emailTextId, emailUrlId } from '@/lib/exercises/emailBody'
+import { fmt } from '@/lib/i18n/format'
 import type { PlayableEmail, PlayableLink, PlayableMessage } from '@/lib/exercises/types'
 
 import { SmsPhone, WhatsAppPhone, withLinks } from './phones'
@@ -9,7 +12,7 @@ export type RenderText = (segment: string, value: string) => ReactNode
 
 export const plainText: RenderText = (_, value) => value
 
-// Tappable words need 48px of height each, so those lines sit further apart.
+// Tappable phrases need 48px of height each, so those lines sit further apart.
 export const lines = (text: RenderText) => (text === plainText ? 'leading-loose' : 'leading-12')
 
 const initials = (name: string) =>
@@ -23,6 +26,8 @@ const initials = (name: string) =>
 // Drawn like a mail app. "Postbox", the initials and the time are decoration.
 export function EmailView({ email, text = plainText }: { email: PlayableEmail; text?: RenderText }) {
   const spaced = text === plainText ? 'leading-snug' : 'leading-12'
+  const parts = emailParts(email.body)
+  const { t } = useI18n()
   return (
     <article className="on-paper overflow-hidden rounded-2xl bg-paper text-[#16171d]">
       <div aria-hidden="true" className="flex items-center gap-3 border-b border-[#d5d6e0] bg-[#eaebf0] px-5 py-3">
@@ -31,7 +36,7 @@ export function EmailView({ email, text = plainText }: { email: PlayableEmail; t
           <path d="M3 4l9 6.500L21 4" fill="none" stroke="white" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span className="font-bold">Postbox</span>
-        <span className="text-[#4a4b55]">Inbox</span>
+        <span className="text-[#4a4b55]">{t.views.inbox}</span>
       </div>
       <div className="p-5 sm:p-8">
         <h2 className={`text-2xl font-bold break-words sm:text-3xl ${spaced}`}>{text('email.subject', email.subject)}</h2>
@@ -43,11 +48,26 @@ export function EmailView({ email, text = plainText }: { email: PlayableEmail; t
             <strong className={`block break-words ${spaced}`}>{text('email.fromName', email.fromName)}</strong>
             <span className={`block text-[1.0625rem] [overflow-wrap:anywhere] text-[#3d3e48] ${spaced}`}>{text('email.fromAddress', email.fromAddress)}</span>
           </div>
-          <span aria-hidden="true" className="text-[1.0625rem] text-[#4a4b55]">Today, 09:12</span>
+          <span aria-hidden="true" className="text-[1.0625rem] text-[#4a4b55]">{t.views.today}, 09:12</span>
         </div>
         <div className={`mt-5 break-words whitespace-pre-wrap ${text === plainText ? 'leading-relaxed' : 'leading-12'}`}>
-          {text === plainText ? withLinks(email.body, 'text-[#1a47b8]') : text('email.body', email.body)}
+          {parts.map((part, i) => {
+            if (part.kind === 'text') return <span key={i}>{text === plainText ? withLinks(part.text, 'text-[#1a47b8]') : text(emailTextId(part, i), part.text)}</span>
+            const look = part.kind === 'button' ? `my-1 inline-block max-w-full overflow-hidden rounded-lg bg-[#1f4fc4] font-bold text-white ${text === plainText ? 'px-6 py-3' : ''}` : 'text-[#1a47b8] underline underline-offset-2'
+            return <span key={i} className={look}>{text(emailTextId(part, i), part.text)}</span>
+          })}
         </div>
+        {/* A phone or computer shows this when you hold or hover over a link. Here it's always visible. */}
+        {parts.map((part, i) =>
+          part.kind !== 'text' && part.url ? (
+            <div key={i} className="mt-5 rounded-lg bg-[#eaebf0] px-4 py-3">
+              <span className="block text-[1.0625rem] text-[#3d3e48]">{fmt(t.views.leadsTo, { text: part.text })}</span>
+              <span className="block font-mono text-lg [overflow-wrap:anywhere]">
+                {text === plainText ? <BreakableUrl url={part.url} /> : text(emailUrlId(i), part.url)}
+              </span>
+            </div>
+          ) : null,
+        )}
       </div>
     </article>
   )

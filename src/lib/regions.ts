@@ -5,10 +5,12 @@ export const REGIONS = [
   { label: 'Netherlands', value: 'nl' },
   { label: 'Germany', value: 'de' },
   { label: 'Portugal', value: 'pt' },
-  { label: 'Belgium', value: 'be' },
+  // Two languages, so two regions. 'be' was all of Belgium before and is now the Dutch one.
+  { label: 'Belgium (Dutch)', value: 'be' },
+  { label: 'Belgium (French)', value: 'be-fr' },
 ] as const
 
 export type Region = (typeof REGIONS)[number]['value']
 
-// There's no region picker yet, so everyone plays this one.
+// For players outside these countries, and for countries without their own daily sets.
 export const DEFAULT_REGION: Region = 'all'

@@ -1,9 +1,7 @@
 'use server'
 
-import config from '@payload-config'
-import { getPayload } from 'payload'
-
-import { feedbackProblem, type FeedbackAnswer, type FeedbackInput } from '@/lib/feedback'
+import { dailyQuestions, type FeedbackInput } from '@/lib/feedback/forms'
+import { saveFeedback, type FeedbackResult } from '@/lib/feedback/save'
 import { loadScenario } from '@/lib/exercises/load'
 import { SCENARIO_WANTS } from '@/lib/exercises/options'
 import { flagPart, knownFlags, partSegments, SCENARIO_PARTS, type ScenarioPart } from '@/lib/exercises/segments'
@@ -15,11 +13,10 @@ import type {
   ScenarioGuessResponse,
   ScenarioStepResult,
   ScenarioSummary,
+  StepName,
 } from '@/lib/exercises/types'
 import { choicePoints, flagPoints, scenarioPercent } from '@/lib/scoring/scenario'
-import { scoreTextFlags, type Guess } from '@/lib/scoring/textFlags'
-import { DEFAULT_REGION } from '@/lib/regions'
-import { getGameSettings } from '@/lib/settings'
+import { isChecks, scoreTextFlags, type Guess } from '@/lib/scoring/textFlags'
 import type { Scenario } from '@/payload-types'
 
 // These run on the server and anyone can call them, so inputs are checked and answers only
@@ -27,10 +24,7 @@ import type { Scenario } from '@/payload-types'
 
 const LIMIT = 500
 
-const isGuess = (g: unknown): g is Guess =>
-  typeof g === 'object' && g !== null && typeof (g as Guess).segment === 'string' && Number.isInteger((g as Guess).token)
 const isTicks = (t: unknown): t is number[] => Array.isArray(t) && t.length <= LIMIT && t.every(Number.isInteger)
-const isGuesses = (g: unknown): g is Guess[] => Array.isArray(g) && g.length <= LIMIT && g.every(isGuess)
 
 async function load(id: unknown): Promise<Scenario> {
   const scenario = await loadScenario(id)
@@ -43,20 +37,20 @@ const isPart = (p: unknown): p is ScenarioPart => SCENARIO_PARTS.includes(p as S
 // Red flags of one part: the message, ad or result itself, the page, or the reviews.
 const partFlags = (s: Scenario, part: ScenarioPart) => (s.flags ?? []).filter((f) => flagPart(s, f.text) === part)
 
-function flagStep(s: Scenario, part: ScenarioPart, guesses: Guess[], giveUp: boolean) {
+function flagStep(s: Scenario, part: ScenarioPart, checks: Guess[][], giveUp: boolean) {
   const flags = partFlags(s, part)
-  const maxWrong = s.maxWrongGuesses ?? 3
-  const known = knownFlags(s, (s.flags ?? []).map((f) => f.text), part)
-  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), known, guesses, maxWrong, giveUp })
+  const all = (s.flags ?? []).map((f) => f.text)
+  const known = knownFlags(s, all, part)
+  const score = scoreTextFlags({ segments: partSegments(s, part), flags: flags.map((f) => f.text), known, cutAround: all, checks, giveUp })
   const step: ScenarioStepResult = {
-    points: flagPoints(score.found.length, flags.length, score.wrong.length),
+    points: flagPoints(score.found.length, flags.length, score.wrong.length, score.checks),
     items: [
       ...score.found.map((i): ResultItem => ({ kind: 'good', label: flags[i].text, reason: flags[i].reason })),
       ...score.missed.map((i): ResultItem => ({ kind: 'missed', label: flags[i].text, reason: flags[i].reason })),
       ...score.wrong.map((word): ResultItem => ({ kind: 'bad', label: word, reason: null })),
     ],
   }
-  return { score, step, flags, maxWrong }
+  return { score, step, flags }
 }
 
 type Option = { text: string; isCorrect?: boolean | null; explanation?: string | null }
@@ -88,16 +82,15 @@ function choiceStep(options: Option[], ticked: number[]) {
 }
 
 // Red flags, one part at a time.
-export async function guessScenarioFlags(id: number, part: ScenarioPart, guesses: Guess[], giveUp = false): Promise<ScenarioGuessResponse> {
-  if (!isPart(part) || !isGuesses(guesses)) throw new Error('Invalid guesses')
+export async function checkScenarioFlags(id: number, part: ScenarioPart, checks: Guess[][], giveUp = false): Promise<ScenarioGuessResponse> {
+  if (!isPart(part) || !isChecks(checks)) throw new Error('Invalid picks')
   const s = await load(id)
-  const { score, step, flags, maxWrong } = flagStep(s, part, guesses, giveUp === true)
+  const { score, step, flags } = flagStep(s, part, checks, giveUp === true)
   if (flags.length === 0) throw new Error('This part has no red flags')
   return {
     found: score.found.length,
     total: flags.length,
-    wrong: score.wrong.length,
-    maxWrong,
+    checks: score.checks,
     marks: score.marks,
     step: score.finished ? step : null,
   }
@@ -112,17 +105,15 @@ export async function answerScenarioChoices(id: number, which: 'wants' | 'next',
 
 // Replays every answer, so the score is the server's own. A future "you beat X% of
 // players today" feature can save this number and trust it.
-const STEP_NAMES: Record<ScenarioPart, string> = { content: 'Red flags', landing: 'The page', check: 'The reviews' }
-
 async function score(s: Scenario, answers: ScenarioAnswers): Promise<ScenarioSummary> {
-  const first = s.medium === 'search' ? 'The search result' : s.medium === 'ad' ? 'The ad' : STEP_NAMES.content
-  const steps = [
-    ...(s.wants?.length ? [{ name: 'What it wants', points: choiceStep(wantOptions(s), answers.wantsTicked).step.points }] : []),
+  const first: StepName = s.medium === 'search' || s.medium === 'ad' ? s.medium : 'content'
+  const steps: ScenarioSummary['steps'] = [
+    ...(s.wants?.length ? [{ name: 'wants' as const, points: choiceStep(wantOptions(s), answers.wantsTicked).step.points }] : []),
     ...scenarioFlagSteps(s).map(({ part }) => ({
-      name: part === 'content' ? first : STEP_NAMES[part],
-      points: flagStep(s, part, answers.guesses[part], true).step.points,
+      name: part === 'content' ? first : part,
+      points: flagStep(s, part, answers.checks[part], true).step.points,
     })),
-    { name: 'What to do next', points: choiceStep(s.nextOptions ?? [], answers.nextTicked).step.points },
+    { name: 'next', points: choiceStep(s.nextOptions ?? [], answers.nextTicked).step.points },
   ]
   return {
     percent: scenarioPercent(steps.map((step) => step.points)),
@@ -138,9 +129,9 @@ const isAnswers = (a: unknown): a is ScenarioAnswers => {
     typeof x === 'object' &&
     x !== null &&
     isTicks(x.wantsTicked) &&
-    typeof x.guesses === 'object' &&
-    x.guesses !== null &&
-    SCENARIO_PARTS.every((part) => isGuesses(x.guesses[part])) &&
+    typeof x.checks === 'object' &&
+    x.checks !== null &&
+    SCENARIO_PARTS.every((part) => isChecks(x.checks[part])) &&
     isTicks(x.nextTicked)
   )
 }
@@ -150,55 +141,11 @@ export async function finishScenario(id: number, answers: ScenarioAnswers): Prom
   return score(await load(id), answers)
 }
 
-export type FeedbackResult = { ok: true } | { ok: false; error: string }
-
-// Anonymous feedback after the scenario. One per device per day; the score is recomputed here.
-export async function submitFeedback(input: FeedbackInput, answers: ScenarioAnswers): Promise<FeedbackResult> {
-  const { feedback: form } = await getGameSettings()
-  if (!form) return { ok: false, error: 'The feedback form is turned off.' }
-  const problem = feedbackProblem(input, form)
-  if (problem) return { ok: false, error: problem }
-  if (!isAnswers(answers)) return { ok: false, error: 'Invalid answers' }
-
-  const s = await loadScenario(input.scenarioId)
-  if (!s || s.status !== 'published') return { ok: false, error: 'Scenario not found' }
+// Daily questions after the scenario. One set per device per day; the score is recomputed here.
+export async function submitDailyFeedback(scenarioId: number, input: FeedbackInput, answers: ScenarioAnswers): Promise<FeedbackResult> {
+  if (!isAnswers(answers)) return 'failed'
+  const s = await loadScenario(scenarioId)
+  if (!s || s.status !== 'published') return 'failed'
   const { percent } = await score(s, answers)
-
-  const payload = await getPayload({ config })
-  const existing = await payload.count({
-    collection: 'feedback',
-    where: { deviceId: { equals: input.deviceId }, day: { equals: input.day } },
-  })
-  if (existing.totalDocs > 0) return { ok: false, error: 'You already sent feedback today. Thank you!' }
-
-  // Empty open answers are left out; the rest are trimmed and also copied into the
-  // Comment field so they're easy to read in the admin.
-  const given: Record<string, FeedbackAnswer> = {}
-  for (const [key, value] of Object.entries(input.answers)) {
-    if (typeof value !== 'string') given[key] = value
-    else if (value.trim()) given[key] = value.trim()
-  }
-  const comments = form.questions
-    .filter((q) => q.type === 'comment' && typeof given[q.key] === 'string')
-    .map((q) => `${q.text}\n${given[q.key]}`)
-  try {
-    await payload.create({
-      collection: 'feedback',
-      data: {
-        day: input.day,
-        region: DEFAULT_REGION,
-        scenario: s.id,
-        percent,
-        ageGroup: input.ageGroup,
-        answers: given,
-        comment: comments.join('\n\n') || null,
-        deviceId: input.deviceId,
-      },
-    })
-  } catch {
-    // Most likely two taps at once: the unique index lets only one through.
-    return { ok: false, error: 'You already sent feedback today. Thank you!' }
-  }
-  return { ok: true }
+  return saveFeedback('daily', dailyQuestions(s.medium), input, { scenario: s.id, percent })
 }
-

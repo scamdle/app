@@ -75,7 +75,7 @@ Each exercise has a format (how it plays), a medium (what the player looks at) a
 
 | Format | Media | How it plays |
 | --- | --- | --- |
-| Spot the red flags | Email, link, SMS, WhatsApp, Messenger | Every sentence can be tapped, and web and email addresses are their own tap even inside a sentence. (Until 21 November it was single words, which was too fiddly and confusing.) Each tap instantly shows right or wrong, with a live count such as 2/4. A sentence holding two flags finds both. Correct taps are free. The editor sets how many wrong guesses end the level (default 3). |
+| Spot the red flags | Email, link, SMS, WhatsApp, Messenger | The message looks like a real one, and every phrase in it can be tapped. The code cuts the text around each red flag ("Your account will be closed / within 24 hours / unless you confirm your details") and cuts harmless sentences into phrases too, so a cut never gives a flag away. Web and email addresses and buttons stay whole. (Until 21 November it was single words, which was too fiddly, then whole sentences, which didn't show what exactly was wrong.) Tapping highlights a phrase, tapping again or Undo takes it back, and nothing is judged until the player presses Check answers: right picks turn green, wrong ones red. There are 3 checks. (Until 17 December every tap was judged at once; half of the 51+ testers tapped something by accident.) |
 | Real or fake | Link | One item and a big X or check mark. |
 | What would you do next? | Email, SMS | The message with a scenario beside it. The player ticks every right action and presses Check once. |
 
@@ -90,14 +90,14 @@ To cut authoring work by about a third, a day can be **one scenario played in 3 
 | Step | What the player does |
 |---|---|
 | What does it want? | "What is this trying to get Anna to do?" Tick every answer that fits: pay or buy, log in or enter bank or card details, give a code or password, call or install something. Always the same four, and the answer must be visible on the first screen. |
-| Red flags | Tap the suspicious sentences in the message, ad or search result. |
+| Red flags | Pick the suspicious phrases in the message, ad or search result, then press Check answers. At most 3 checks per step. |
 | The page | Ads and search results only: "Anna clicked it anyway", red flags on the landing page. Skipped when it has none. |
 | The reviews | Optional, for fake shops whose page looks fine: Anna looks for reviews, red flags in them. |
 | What next? | Tick every good next step. |
 
 Feedback with reasons comes after every step, and a summary at the end shows the score, why it is a scam, and the lesson.
 
-Scenario media: email, SMS, WhatsApp, Messenger, **social media ads** (Facebook, Instagram) and **search results** (with a "Sponsored" label). All are drawn in HTML from fields, with no images. Ads and search results include the **landing page** Anna reaches after clicking. Its words can be red flags too, and so can the "Sponsored" label. Each part is its own step, and a red flag counts in every part whose text contains it.
+Scenario media: email, SMS, WhatsApp, Messenger, **social media ads** (Facebook, Instagram) and **search results** (with a "Sponsored" label). All are drawn in HTML from fields, with no images. An email body can hold buttons and links, written as `[Verify my account](http://address)`: on its own line it's a button, in a sentence a link. The address is shown under the email, and both can be red flags. Ads and search results include the **landing page** Anna reaches after clicking. Its words can be red flags too, and so can the "Sponsored" label. Each part is its own step, and a red flag counts in every part whose text contains it.
 
 **Every scenario is a scam** (scenario mode, changed 2026-11-25). We can't write genuine messages that prove anything, because we make them up too. Base each scam on a real reported one and link it in "Based on". What normal messages look like belongs in the guides. 3-task mode still has real items in real or fake.
 
@@ -173,7 +173,7 @@ Everyone gets the same three exercises per calendar day. The server picks them i
 
 **The day boundary.** "Today" is the user's local date. Portugal is UTC+0 and Estonia UTC+2, so the browser sends its local date and the server returns that day's set.
 
-**Regions.** Countries have their own scams, so an exercise isn't just a translation: editors choose its region (All regions, Estonia, Netherlands, Germany, Portugal or Belgium), and each region gets its own daily set. The prototype is English only and everyone plays All regions. A region picker or automatic detection comes later.
+**Regions.** Countries have their own scams, so an exercise isn't just a translation: editors choose its region (All regions, Estonia, Netherlands, Germany, Portugal, Belgium (Dutch) or Belgium (French)), and each region gets its own daily set. Players choose their country on the first visit (the gear on the home screen opens it again), and that decides their daily set. A country without any sets gets the ones for All regions. So for a test week, every country needs its own set for each day.
 
 **Playing and scoring**
 
@@ -211,7 +211,7 @@ Each exercise earns 0–3 stars, so a day has at most 9. Stars reward spotting s
 
 | Format | 3 stars | 2 stars | 1 star | 0 stars |
 | --- | --- | --- | --- | --- |
-| Spot the red flags, text | All flags, no wrong guesses | All flags, some wrong guesses | Some flags | No flags |
+| Spot the red flags, text | All flags in one check, no wrong picks | All flags, with more checks or some wrong picks | Some flags | No flags |
 | Real or fake | Correct | — | — | Wrong |
 | What would you do next? | No mistakes | One mistake | Two or more mistakes, at least one right tick | No right ticks |
 
@@ -225,13 +225,15 @@ A mistake in *what would you do next?* is a right action left unticked or a wron
 
 The scoring rules live in one shared server module with a unit test for every row of the tables above.
 
-**Scenario mode scores 0–100%.** Every step is worth the same. Red flags score found ÷ total, minus 0.1 per wrong tap. Tick-the-right-answers steps score (right ticks − wrong ticks) ÷ right answers. Nothing goes below 0. The server replays every answer to work out the score, so a later "you did better than X% of players today" feature can trust it (that would change the "no leaderboards" line above, so it's for the team to decide).
+**Scenario mode scores 0–100%.** Every step is worth the same. Red flags score found ÷ total, minus 0.1 per wrong pick and 0.1 per check after the first. Tick-the-right-answers steps score (right ticks − wrong ticks) ÷ right answers. Nothing goes below 0. The server replays every answer to work out the score, so a later "you did better than X% of players today" feature can trust it (that would change the "no leaderboards" line above, so it's for the team to decide).
 
-**Feedback form (user testing).** After the scenario summary, players answer an anonymous form, one question per screen: age group first, then the team's question list ("Feedback Question – End of scenarios", 29 Nov): mostly multiple choice on navigation, reading, scrolling, help needed, difficulty, realism, tactics, instructions, the explanation and how they would check a link, plus three optional open questions. Questions can be multiple choice, a 1–5 scale or open. The team edits the questions in Game settings → Feedback form, and a switch makes the form required (on for testing) or skippable. Answers go to the Feedback collection with the day, the scenario, the server's score and a random device id: no name, email or IP.
+**Feedback (test round 2).** Two forms, both starting with a privacy tick box, country and age. *Daily questions* after each scenario: how easy it was, what bothered people, what worked well, which step was hardest (and why), one thing to improve. The options depend on the kind of scenario. *Final form* at `/feedback`, offered after 7 played days, or from a set date to anyone who played: 22 questions on the whole week. "Test round starts on" in Game settings switches it on. Nothing is saved without the tick, and players can stop on any screen. Answers are saved as codes, so all languages add up, together with the day, country, language, scenario, the server's score, the version of the privacy notice and a random device id. No name, email or IP, but because the id links one person's answers we treat them as personal data. Delete everything by 15 February 2027. The questions live in `src/lib/feedback/forms.ts`.
+
+**Languages.** English, Estonian, Dutch, German, Portuguese and French, in `src/lib/i18n/messages`. The country picks a language and players can change it. The interface, both forms and the privacy notice are translated. Scenarios aren't: editors write them in the language of their region. A native speaker has to check every file before testing.
 
 ### Prototype status
 
-Built: home screen, all formats, stars, the admin templates and hand-picked daily sets. Since 21 November also scenario mode, the feedback form and Game settings. Not yet built: profile, settings and info screens, Anna's card, guides, streaks, accounts, saved attempts, translations, the region picker and the automatic daily-set job.
+Built: home screen, all formats, stars, the admin templates and hand-picked daily sets. Since 21 November also scenario mode, the feedback form and Game settings. Since 17 December also the country and language choice, six interface languages, the privacy notice and the two forms of test round 2. Not yet built: profile, Anna's card, guides, streaks, accounts, saved attempts and the automatic daily-set job.
 
 ## Guides and lessons
 
@@ -266,7 +268,7 @@ The whole product is TypeScript in one Next.js project with Payload CMS built in
 | --- | --- | --- | --- |
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS | Fast on older tablets and phones, huge community, one language for the whole team | Free |
 | Accessible components | React Aria | Keyboard, screen-reader and focus behaviour done right | Free |
-| Translations | next-intl (interface) and Payload localization (content) | Every text and exercise per language, with English as the fallback | Free |
+| Translations | Our own typed text files (interface), one region per scenario (content) | Small, checked by TypeScript and tests, and players only download their own language | Free |
 | CMS, API, accounts | Payload CMS 3 | Lives inside Next.js. Admin panel, email-code login, media and API out of the box | Free (open source) |
 | Database | PostgreSQL on Neon | Reliable, and Payload supports it directly | Free tier |
 | Media | Cloudflare R2 | Images and short videos with no download fees | Free tier |
@@ -449,7 +451,7 @@ The biggest risk is not the code. It's making 45 good exercises in five language
 
 - [ ] What is the exact final deadline and presentation date? Are there course milestones before it?
 - [ ] Which documents does the course want handed in (report, process documentation, user test results)?
-- [ ] Does Hendrik's family read Dutch or French? That decides the Belgian translation.
+- [x] Belgian translation: Dutch first. Belgium (Dutch) and Belgium (French) are separate regions, so French can be added later.
 - [ ] The product name and domain. "Scam Trainer" is a working title, and the GitHub organisation is called "scamdle".
 - [ ] Does the teacher need access to the GitHub board and the repository?
 - [ ] Do we need the school's or an ethics board's approval to run tests with older people?

@@ -1,6 +1,8 @@
 import type { Stars } from '@/lib/scoring/types'
+import type { Pieces } from '@/lib/scoring/pieces'
 import type { Guess, TokenMark } from '@/lib/scoring/textFlags'
-import type { AdPlatform, Platform } from './options'
+import type { Lang } from '@/lib/i18n/languages'
+import type { AdPlatform, Platform, ScenarioWant } from './options'
 
 export type PlayableEmail = { kind: 'email'; fromName: string; fromAddress: string; subject: string; body: string }
 export type PlayableMessage = { kind: 'message'; platform: Platform; sender: string; bubbles: string[] }
@@ -22,7 +24,7 @@ type Base = { id: number; title: string; description: string }
 // Everything the browser gets before answering. Nothing here gives an answer away.
 export type Playable = Base &
   (
-    | { format: 'spot-text'; content: PlayableEmail | PlayableMessage | PlayableLink; flagCount: number; maxWrong: number }
+    | { format: 'spot-text'; content: PlayableEmail | PlayableMessage | PlayableLink; flagCount: number; pieces: Pieces }
     | { format: 'real-or-fake'; content: PlayableLink }
     | { format: 'what-next'; content: PlayableEmail | PlayableMessage; scenario: string; options: string[] }
   )
@@ -34,8 +36,7 @@ export type LevelResult = { stars: Stars; items: ResultItem[]; explanation: unkn
 export type GuessResponse = {
   found: number
   total: number
-  wrong: number
-  maxWrong: number
+  checks: number
   marks: TokenMark[]
   result: LevelResult | null
 }
@@ -52,15 +53,20 @@ export type ScenarioContent = PlayableEmail | PlayableMessage | PlayableAd | Pla
 export type PlayableCheck = { query: string; site: string; rating: string; reviews: string[] }
 
 export type ScenarioPart = 'content' | 'landing' | 'check'
-export type ScenarioFlagStep = { part: ScenarioPart; flagCount: number; maxWrong: number }
+export type ScenarioFlagStep = { part: ScenarioPart; flagCount: number }
 
 // Everything the browser gets before answering: no answers, only how many flags each step has.
 export type PlayableScenario = Base & {
   content: ScenarioContent
   landing: PlayableLanding | null
   check: PlayableCheck | null
-  wantOptions: string[] | null
+  // Codes, so the browser can show them in the player's language.
+  wantOptions: ScenarioWant[] | null
+  // The language the scenario is written in, for screen readers.
+  contentLang: Lang
   flagSteps: ScenarioFlagStep[]
+  // The text cut into tappable pieces. Doesn't say which ones are red flags.
+  pieces: Pieces
   nextPrompt: string
   nextOptions: string[]
 }
@@ -71,8 +77,7 @@ export type ScenarioStepResult = { points: number; items: ResultItem[] }
 export type ScenarioGuessResponse = {
   found: number
   total: number
-  wrong: number
-  maxWrong: number
+  checks: number
   marks: TokenMark[]
   step: ScenarioStepResult | null
 }
@@ -81,13 +86,16 @@ export type ScenarioChoiceResponse = { correct: boolean[]; step: ScenarioStepRes
 
 export type ScenarioAnswers = {
   wantsTicked: number[]
-  guesses: Record<ScenarioPart, Guess[]>
+  // Per part, what was picked at each press of Check answers.
+  checks: Record<ScenarioPart, Guess[][]>
   nextTicked: number[]
 }
 
+export type StepName = 'wants' | 'content' | 'ad' | 'search' | 'landing' | 'check' | 'next'
+
 export type ScenarioSummary = {
   percent: number
-  steps: { name: string; points: number }[]
+  steps: { name: StepName; points: number }[]
   verdictReason: string | null
   explanation: unknown
 }

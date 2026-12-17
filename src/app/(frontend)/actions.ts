@@ -4,7 +4,8 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 
 import type { DailySetView } from '@/lib/exercises/types'
-import { DEFAULT_REGION } from '@/lib/regions'
+import { getRegion } from '@/lib/i18n/server'
+import { DEFAULT_REGION, type Region } from '@/lib/regions'
 import { getGameSettings } from '@/lib/settings'
 
 // The browser sends its local date. Nobody on earth is more than 14 hours ahead of UTC,
@@ -19,12 +20,19 @@ export async function getDailySet(day: string): Promise<DailySetView | null> {
   const payload = await getPayload({ config })
   const { mode, showAllScenarios } = await getGameSettings()
   // In scenario mode only sets with a scenario count, so an older 3-task-only set isn't picked.
-  const where = {
-    region: { equals: DEFAULT_REGION },
-    date: { less_than_equal: date },
-    ...(mode === 'scenario' ? { scenario: { exists: true } } : {}),
-  }
-  const { docs, totalDocs } = await payload.find({ collection: 'daily-sets', where, sort: '-date', limit: 1, depth: 1 })
+  const latestSet = (region: Region) =>
+    payload.find({
+      collection: 'daily-sets',
+      where: { region: { equals: region }, date: { less_than_equal: date }, ...(mode === 'scenario' ? { scenario: { exists: true } } : {}) },
+      sort: '-date',
+      limit: 1,
+      depth: 1,
+    })
+  // The player's own country first. A country without any sets gets the ones for all regions.
+  const region = await getRegion()
+  let found = await latestSet(region)
+  if (found.totalDocs === 0 && region !== DEFAULT_REGION) found = await latestSet(DEFAULT_REGION)
+  const { docs, totalDocs } = found
   const set = docs[0]
 
   if (mode === 'scenario') {
@@ -33,7 +41,10 @@ export async function getDailySet(day: string): Promise<DailySetView | null> {
       ? (
           await payload.find({
             collection: 'scenarios',
-            where: { status: { equals: 'published' } },
+            where: {
+              status: { equals: 'published' },
+              ...(region === DEFAULT_REGION ? {} : { region: { in: [region, DEFAULT_REGION] } }),
+            },
             sort: '-updatedAt',
             limit: 100,
             depth: 0,

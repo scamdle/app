@@ -3,12 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { choicePoints, flagPoints, scenarioPercent } from './scenario'
 
 describe('scenario scoring', () => {
-  it('scores flags proportionally with a small cost per wrong tap', () => {
-    expect(flagPoints(3, 3, 0)).toBe(1)
-    expect(flagPoints(2, 3, 0)).toBeCloseTo(2 / 3)
-    expect(flagPoints(2, 4, 1)).toBeCloseTo(0.4)
-    expect(flagPoints(0, 3, 5)).toBe(0)
-    expect(flagPoints(1, 0, 0)).toBe(0)
+  it('scores flags proportionally with a small cost per wrong pick', () => {
+    expect(flagPoints(3, 3, 0, 1)).toBe(1)
+    expect(flagPoints(2, 3, 0, 1)).toBeCloseTo(2 / 3)
+    expect(flagPoints(2, 4, 1, 1)).toBeCloseTo(0.4)
+    expect(flagPoints(0, 3, 5, 1)).toBe(0)
+    expect(flagPoints(1, 0, 0, 1)).toBe(0)
+  })
+
+  it('gives a better score for fewer checks', () => {
+    expect(flagPoints(3, 3, 0, 2)).toBeCloseTo(0.9)
+    expect(flagPoints(3, 3, 0, 3)).toBeCloseTo(0.8)
+    expect(flagPoints(3, 3, 1, 3)).toBeCloseTo(0.7)
+    expect(flagPoints(0, 3, 0, 0)).toBe(0)
   })
 
   it('scores choices as right ticks minus wrong ticks, never below zero', () => {

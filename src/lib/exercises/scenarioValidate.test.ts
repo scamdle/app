@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { scenarioProblems } from './scenarioValidate'
+import { toFieldErrors } from './validate'
 
 const paths = (data: Record<string, unknown>) => scenarioProblems(data).map((p) => p.path)
 const next = [
@@ -55,9 +56,19 @@ describe('scenarioProblems', () => {
     expect(paths({ ...ad, landing: {} })).toEqual(['landing.url', 'landing.headline', 'flags.0.text'])
   })
 
+  it('lets a review site be saved before its reviews are written', () => {
+    expect(paths({ ...ad, check: { site: 'https://www.trustpilot.com/review/shoe-deals.net' } })).toEqual([])
+    expect(paths({ ...ad, check: { site: 'shoe-deals.net', query: 'shoe deals reviews', reviews: [] } })).toEqual([])
+  })
+
+  it('tells the editor why it could not be saved', () => {
+    const [error] = toFieldErrors(scenarioProblems({ ...ad, check: { rating: '1.4 out of 5' } }))
+    expect(error.label).toContain('The reviews need their own red flag')
+  })
+
   it('needs a red flag in the reviews when there are reviews to check', () => {
     const check = { site: 'shoe-deals.net', rating: '1.4 out of 5', reviews: [{ text: 'My boots never arrived.' }] }
-    expect(paths({ ...ad, check })).toEqual(['check'])
+    expect(paths({ ...ad, check })).toEqual(['check.reviews'])
     expect(paths({ ...ad, check, flags: [...ad.flags, { text: 'never arrived', reason: 'others lost money' }] })).toEqual([])
   })
 })

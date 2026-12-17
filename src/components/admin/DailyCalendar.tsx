@@ -126,11 +126,12 @@ export async function DailyCalendar({ initPageResult, params, searchParams, user
                 {daySets.length === 0 && day >= today && lastSetBefore(day) && (
                   <span className={styles.gap}>No set: players get {formatDay(lastSetBefore(day)!)}</span>
                 )}
-                {daySets.length === 0 && (
+                {/* Always there: every country can have its own set on the same day. */}
+                {day >= today || daySets.length === 0 ? (
                   <Link className={styles.add} href={`/admin/collections/daily-sets/create?date=${day}`}>
                     + Add
                   </Link>
-                )}
+                ) : null}
               </div>
             )
           })}

@@ -1,3 +1,4 @@
+import { useI18n } from '@/components/I18n'
 import type { PlayableAd, PlayableCheck, PlayableLanding, PlayableScenario, PlayableSearch, ScenarioPart } from '@/lib/exercises/types'
 import { SPONSORED } from '@/lib/exercises/segments'
 
@@ -13,6 +14,7 @@ const tight = (text: RenderText) => (text === plainText ? '' : 'leading-12')
 
 export function AdView({ ad, text = plainText }: { ad: PlayableAd; text?: RenderText }) {
   const feed = FEEDS[ad.platform]
+  const { t } = useI18n()
   return (
     <article className="on-paper overflow-hidden rounded-2xl bg-paper text-ink">
       <header className="flex items-center gap-3 border-b border-mist px-5 py-3">
@@ -21,7 +23,7 @@ export function AdView({ ad, text = plainText }: { ad: PlayableAd; text?: Render
         </span>
         <span className="min-w-0">
           <strong className={`block text-xl break-words ${tight(text)}`}>{text('ad.pageName', ad.pageName)}</strong>
-          <span className={`text-lg text-navy-soft ${tight(text)}`}>{text('ad.label', SPONSORED)} · {feed.name}</span>
+          <span className={`text-lg text-navy-soft ${tight(text)}`}>{text === plainText ? t.views.sponsored : text('ad.label', SPONSORED)} · {feed.name}</span>
         </span>
       </header>
       <p className={`px-5 py-4 break-words whitespace-pre-wrap ${lines(text)}`}>{text('ad.text', ad.text)}</p>
@@ -32,21 +34,22 @@ export function AdView({ ad, text = plainText }: { ad: PlayableAd; text?: Render
           </span>
           {ad.headline && <strong className={`block text-xl break-words ${tight(text)}`}>{text('ad.headline', ad.headline)}</strong>}
         </span>
-        <span className={`rounded-lg px-4 py-2 font-bold ${feed.button} ${tight(text)}`}>{text('ad.buttonText', ad.buttonText)}</span>
+        <span className={`overflow-hidden rounded-lg font-bold ${feed.button} ${text === plainText ? 'px-4 py-2' : ''}`}>{text('ad.buttonText', ad.buttonText)}</span>
       </div>
     </article>
   )
 }
 
 export function SearchView({ search, text = plainText }: { search: PlayableSearch; text?: RenderText }) {
+  const { t } = useI18n()
   return (
     <article className="on-paper rounded-2xl bg-paper p-5 text-ink sm:p-7">
       <p className="rounded-full border-2 border-mist px-5 py-3 text-xl break-words">
-        <span className="sr-only">Search: </span>
+        <span className="sr-only">{t.views.search} </span>
         {search.query}
       </p>
       <div className="mt-5">
-        {search.sponsored && <strong className={`block text-lg ${tight(text)}`}>{text('search.label', SPONSORED)}</strong>}
+        {search.sponsored && <strong className={`block text-lg ${tight(text)}`}>{text === plainText ? t.views.sponsored : text('search.label', SPONSORED)}</strong>}
         <span className={`block font-mono text-lg [overflow-wrap:anywhere] text-navy-soft ${tight(text)}`}>
           {text === plainText ? <BreakableUrl url={search.displayUrl} /> : text('search.displayUrl', search.displayUrl)}
         </span>
@@ -60,11 +63,12 @@ export function SearchView({ search, text = plainText }: { search: PlayableSearc
 }
 
 export function LandingView({ landing, text = plainText }: { landing: PlayableLanding; text?: RenderText }) {
+  const { t } = useI18n()
   return (
     <article className="on-paper overflow-hidden rounded-2xl bg-paper text-ink">
       <div className="bg-[#dee1e6] px-4 py-3">
         <p className={`rounded-full bg-paper px-4 py-2 font-mono text-lg [overflow-wrap:anywhere] ${tight(text)}`}>
-          <span className="sr-only">Address: </span>
+          <span className="sr-only">{t.views.address} </span>
           {text === plainText ? <BreakableUrl url={landing.url} /> : text('landing.url', landing.url)}
         </p>
       </div>
@@ -75,7 +79,7 @@ export function LandingView({ landing, text = plainText }: { landing: PlayableLa
         </h2>
         {landing.body && <div className={`mt-3 break-words whitespace-pre-wrap ${lines(text)}`}>{text('landing.body', landing.body)}</div>}
         {landing.buttonText && (
-          <p className={`mt-5 inline-block rounded-lg bg-[#e8590c] px-6 py-3 text-xl font-bold text-white ${tight(text)}`}>
+          <p className={`mt-5 inline-block overflow-hidden rounded-lg bg-[#e8590c] text-xl font-bold text-white ${text === plainText ? 'px-6 py-3' : ''}`}>
             {text('landing.buttonText', landing.buttonText)}
           </p>
         )}
@@ -86,18 +90,19 @@ export function LandingView({ landing, text = plainText }: { landing: PlayableLa
 
 // What Anna finds when she checks a shop. A made-up review site, not a copy of a real one.
 export function CheckView({ check, text = plainText }: { check: PlayableCheck; text?: RenderText }) {
+  const { t } = useI18n()
   const score = Math.min(5, Math.max(0, parseFloat(check.rating.replace(',', '.')) || 0))
   return (
     <article className="on-paper rounded-2xl bg-paper p-5 text-ink sm:p-7">
       {check.query && (
         <p className="mb-5 rounded-full border-2 border-mist px-5 py-2">
-          <span className="sr-only">Search: </span>
+          <span className="sr-only">{t.views.search} </span>
           {check.query}
         </p>
       )}
       {check.site && (
         <h2 className="font-display text-2xl font-extrabold">
-          Reviews of <span className={tight(text)}>{text('check.site', check.site)}</span>
+          {t.views.reviewsOf} <span className={tight(text)}>{text('check.site', check.site)}</span>
         </h2>
       )}
       {check.rating && (
@@ -134,12 +139,14 @@ export function ScenarioContentView({ scenario, text = plainText, part = 'conten
   return (
     <div className="flex flex-col gap-4">
       {intro && <p className="font-bold">{intro}</p>}
+      <div lang={scenario.contentLang}>
       {part === 'landing' && landing && <LandingView landing={landing} text={text} />}
       {part === 'check' && check && <CheckView check={check} text={text} />}
       {part === 'content' && content.kind === 'email' && <EmailView email={content} text={text} />}
       {part === 'content' && content.kind === 'message' && <ChatView message={content} text={text} />}
       {part === 'content' && content.kind === 'ad' && <AdView ad={content} text={text} />}
       {part === 'content' && content.kind === 'search' && <SearchView search={content} text={text} />}
+      </div>
     </div>
   )
 }

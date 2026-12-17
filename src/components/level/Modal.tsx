@@ -14,7 +14,11 @@ export function Modal({ open, labelledBy, onClose, children }: {
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // The browser focuses the first link or button, which in a long text is at the bottom.
+      dialog.querySelector<HTMLElement>('[data-start]')?.focus()
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
 

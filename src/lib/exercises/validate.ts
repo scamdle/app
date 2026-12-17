@@ -1,3 +1,4 @@
+import { hasBrokenLink } from './emailBody'
 import { FORMAT_MEDIA, FORMATS, MEDIA, type Format, type Medium } from './options'
 import { textSegments } from './segments'
 
@@ -10,6 +11,11 @@ export const rows = (value: unknown) => (Array.isArray(value) ? (value as Row[])
 const labelOf = (list: readonly { label: string; value: string }[], value: unknown) =>
   list.find((item) => item.value === value)?.label ?? String(value)
 
+// Payload's pop-up names the fields by `label` and only falls back to the path ("check"), so
+// the reason goes in there too. Otherwise editors see that saving failed, but not why.
+// Without commas, because the pop-up splits its text into bullets there.
+export const toFieldErrors = (problems: ExerciseProblem[]) => problems.map((problem) => ({ ...problem, label: problem.message.replaceAll(', ', ' ') }))
+
 // Collects problems; shared by the exercise and scenario publish checks.
 export function problemList() {
   const problems: ExerciseProblem[] = []
@@ -20,7 +26,7 @@ export function problemList() {
   return { problems, need, add }
 }
 
-export function emailProblems(email: Row, need: ReturnType<typeof problemList>['need']) {
+export function emailProblems(email: Row, { need, add }: Pick<ReturnType<typeof problemList>, 'need' | 'add'>) {
   for (const [field, label] of [
     ['fromName', 'sender name'],
     ['fromAddress', 'sender address'],
@@ -28,6 +34,9 @@ export function emailProblems(email: Row, need: ReturnType<typeof problemList>['
     ['body', 'body'],
   ]) {
     need(`email.${field}`, email[field], `Add the email's ${label}.`)
+  }
+  if (hasBrokenLink(String(email.body ?? ''))) {
+    add('email.body', 'A link is not written correctly. Use [Button text](http://address) with no space between ] and (, and no spaces in the address.')
   }
 }
 
@@ -77,7 +86,7 @@ export function exerciseProblems(data: Row): ExerciseProblem[] {
     return problems
   }
 
-  if (medium === 'email') emailProblems(group('email'), need)
+  if (medium === 'email') emailProblems(group('email'), list)
   if (medium === 'message') {
     messageProblems(group('message'), list)
     if (format === 'what-next' && group('message').platform !== 'sms') {

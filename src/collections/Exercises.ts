@@ -2,7 +2,7 @@ import { ValidationError, type CollectionConfig } from 'payload'
 
 import { editorsOnly, emailGroup, explanationField, messageGroup, statusField } from '@/collections/shared/fields'
 import { FORMAT_MEDIA, FORMATS, MEDIA, type Format } from '@/lib/exercises/options'
-import { exerciseProblems } from '@/lib/exercises/validate'
+import { exerciseProblems, toFieldErrors } from '@/lib/exercises/validate'
 import { DEFAULT_REGION, REGIONS } from '@/lib/regions'
 
 const isText = (data: Record<string, unknown>) => data?.format === 'spot-red-flags'
@@ -28,7 +28,7 @@ export const Exercises: CollectionConfig = {
         const merged = { ...originalDoc, ...data }
         if (merged.status === 'published') {
           const errors = exerciseProblems(merged)
-          if (errors.length > 0) throw new ValidationError({ collection: 'exercises', errors })
+          if (errors.length > 0) throw new ValidationError({ collection: 'exercises', errors: toFieldErrors(errors) })
         }
         return data
       },
@@ -100,11 +100,12 @@ export const Exercises: CollectionConfig = {
       ],
     },
     {
+      // Not used since players get a fixed number of checks (MAX_CHECKS). Kept so old data isn't dropped.
       name: 'maxWrongGuesses',
       type: 'number',
       min: 1,
       defaultValue: 3,
-      admin: { condition: isText, description: 'How many wrong taps end the level. Correct taps are free.' },
+      admin: { hidden: true },
     },
     {
       name: 'verdict',

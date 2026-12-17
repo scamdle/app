@@ -16,7 +16,15 @@ export const emailGroup = (condition: Condition): GroupField => ({
     { name: 'fromName', type: 'text' },
     { name: 'fromAddress', type: 'text' },
     { name: 'subject', type: 'text' },
-    { name: 'body', type: 'textarea' },
+    {
+      name: 'body',
+      type: 'textarea',
+      admin: {
+        rows: 10,
+        description:
+          'To add a button, put this on a line of its own: [Verify my account](http://lumobank-veilig.com/verify). Inside a sentence, the same thing becomes a link. Players also see the address it leads to, and both can be red flags: copy only the button text or only the address, without the brackets. If the address is a red flag, tapping the button counts too.',
+      },
+    },
   ],
 })
 
