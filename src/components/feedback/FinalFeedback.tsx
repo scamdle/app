@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
@@ -22,6 +23,9 @@ export function FinalFeedback({ roundStart }: { roundStart: string }) {
   if (started && !done) {
     return (
       <main className="mx-auto max-w-3xl px-4 pt-4 pb-10">
+        <Link href="/" className="mb-3 inline-flex min-h-12 items-center rounded-lg pr-1 font-bold underline underline-offset-4">
+          ← {t.common.home}
+        </Link>
         <FeedbackForm
           questions={FINAL_QUESTIONS}
           day={dayKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)}

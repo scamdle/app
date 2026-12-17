@@ -74,12 +74,12 @@ export function FeedbackForm({ questions, day, submit, onDone, onSkip }: {
     else set([...now.filter((o) => o !== question!.alone), option])
   }
 
-  const send = async () => {
+  const send = async (given: Answers) => {
     if (!consent || !country || !age) return
     setBusy(true)
     try {
       // The device id is only made here, after they agreed.
-      const result = await submit({ consent, deviceId: deviceId(), day, region: country, ageGroup: age, answers })
+      const result = await submit({ consent, deviceId: deviceId(), day, region: country, ageGroup: age, answers: given })
       setError(result === 'failed')
       if (result !== 'failed') onDone(age)
     } catch {
@@ -89,8 +89,18 @@ export function FeedbackForm({ questions, day, submit, onDone, onSkip }: {
     }
   }
 
+  const next = (given: Answers) => (isLast ? void send(given) : setScreen((s) => s + 1))
+
+  // Skips this question only, and forgets an answer already picked.
+  const skip = () => {
+    const given = { ...answers }
+    delete given[question!.key]
+    setAnswers(given)
+    next(given)
+  }
+
   const title = (text: ReactNode) => (
-    <h2 ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-extrabold">
+    <h2 ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-extrabold outline-none">
       {text}
     </h2>
   )
@@ -211,21 +221,33 @@ export function FeedbackForm({ questions, day, submit, onDone, onSkip }: {
 
       {error && <p role="alert" className="mt-3 font-bold text-bad">{f.failed}</p>}
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Button disabled={!ready || busy} onClick={() => (isLast ? void send() : setScreen((s) => s + 1))}>
-          {isLast ? (busy ? f.sending : f.send) : start === 'consent' ? t.common.continue : t.common.next}
-        </Button>
-        {screen > 0 && (
-          <Button look="plain" disabled={busy} onClick={() => setScreen((s) => s - 1)}>
+      {/* Back on the left, going forward on the right. On a phone Skip sits under Next. */}
+      <div className="mt-6 flex items-start justify-between gap-3">
+        {screen > 0 ? (
+          <Button className="max-sm:px-4" look="plain" disabled={busy} onClick={() => setScreen((s) => s - 1)}>
             {t.common.back}
           </Button>
+        ) : (
+          <span />
         )}
-        {/* On every screen: the privacy notice says people can stop at any time. */}
-        <Button look="plain" disabled={busy} onClick={onSkip}>
-          {f.skip}
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-row-reverse">
+          <Button className="max-sm:px-4" disabled={!ready || busy} onClick={() => next(answers)}>
+            {isLast ? (busy ? f.sending : f.send) : start === 'consent' ? t.common.continue : t.common.next}
+          </Button>
+          {/* Without permission there is nothing to ask, so here it skips the whole form. */}
+          {start === 'consent' && (
+            <Button className="max-sm:px-4" look="plain" onClick={onSkip}>
+              {f.skip}
+            </Button>
+          )}
+          {question && (
+            <Button className="max-sm:px-4" look="plain" disabled={busy} onClick={skip}>
+              {f.skipOne}
+            </Button>
+          )}
+        </div>
       </div>
-      {!ready && start !== 'consent' && <p className="mt-2">{f.pickOne}</p>}
+      {!ready && start !== 'consent' && <p className="mt-3 text-right">{question ? f.pickOrSkip : f.pickOne}</p>}
     </section>
   )
 }

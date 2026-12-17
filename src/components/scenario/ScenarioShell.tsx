@@ -138,8 +138,9 @@ export function ScenarioShell({ scenario, day, feedback, round }: {
           screen shows what to do instead: older players need the instruction to stand out. */}
       <h1 className="sr-only">{scenario.title}</h1>
       <header className="mb-3 flex min-h-12 items-center justify-between gap-4 text-base">
-        {/* While the form is required, the way home is through it. */}
-        {!(feedback?.required && askFeedback && (phase === 'summary' || phase === 'feedback')) ? (
+        {/* While the form is required, the score page leads to it. Inside the form people can
+            always leave: the privacy notice promises they can stop at any time. */}
+        {!(feedback?.required && askFeedback && phase === 'summary') ? (
           <Link href="/" className="inline-flex min-h-12 items-center rounded-lg pr-1 font-bold whitespace-nowrap underline underline-offset-4">
             ← {t.common.home}
           </Link>
