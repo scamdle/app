@@ -222,7 +222,7 @@ export const nl: Messages = {
         'search-jump': 'Duidelijk hoe ik van het zoekresultaat bij de website kwam',
         none: 'Niets viel echt op',
       },
-      'hardest-step': { none: 'Geen, alles ging goed', wants: 'Wat wil het?', flags: 'De alarmsignalen vinden', next: 'Wat nu te doen' },
+      'hardest-step': { none: 'Geen, alles ging goed', wants: 'Wat wil dit bericht dat je doet?', flags: 'Zoek de alarmsignalen', next: 'Wat nu te doen' },
       'why-hard': {
         unclear: 'De vraag was onduidelijk',
         'more-than-one': 'Ik wist niet dat ik meer dan één antwoord kon aanvinken',
